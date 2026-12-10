@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types"],
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "noEmit": true
+  },
+  "include": [
+    "./**/*.ts",
+    "../src/data/cards.ts",
+    "../src/data/shop.ts",
+    "../src/types/game.ts",
+    "../src/types/multiplayer.ts",
+    "../src/utils/gameEngine.ts",
+    "../src/utils/multiplayerEngine.ts"
+  ]
+}

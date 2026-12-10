@@ -51,12 +51,27 @@ export function useMultiplayer(
   useEffect(() => {
     let unmounted = false;
     let retryDelay = 900;
+    let pingTimer: number | null = null;
+
+    const resolveWsUrl = () => {
+      const configured = (import.meta.env.VITE_WS_URL as string | undefined)?.trim();
+      if (configured) {
+        try {
+          const parsed = new URL(configured);
+          if (parsed.protocol === 'ws:' || parsed.protocol === 'wss:') {
+            return parsed.toString();
+          }
+        } catch {
+          // Fallback to same-origin /ws if invalid
+        }
+      }
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${protocol}//${window.location.host}/ws`;
+    };
 
     const connect = () => {
       if (unmounted) return;
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${protocol}//${window.location.host}/ws`;
-      const ws = new WebSocket(url);
+      const ws = new WebSocket(resolveWsUrl());
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -77,6 +92,13 @@ export function useMultiplayer(
             profile: profileRef.current,
           })
         );
+
+        if (pingTimer) window.clearInterval(pingTimer);
+        pingTimer = window.setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'presence:ping' }));
+          }
+        }, 25000);
       };
 
       ws.onmessage = (event) => {
@@ -89,6 +111,9 @@ export function useMultiplayer(
         }
 
         switch (msg.type) {
+          case 'presence:pong':
+            break;
+
           case 'presence:welcome':
             setSelfId(msg.selfId);
             setPlayerName(msg.name);
@@ -157,10 +182,20 @@ export function useMultiplayer(
       };
 
       ws.onclose = () => {
+        if (pingTimer) {
+          window.clearInterval(pingTimer);
+          pingTimer = null;
+        }
         if (unmounted) return;
         setConnected(false);
         setSentChallenge(null);
         setIncomingChallenges([]);
+        setActiveMatch((prev) => {
+          if (prev) {
+            setNotice('Connessione interrotta, riconnessione in corso...');
+          }
+          return null;
+        });
         reconnectTimerRef.current = window.setTimeout(() => {
           retryDelay = Math.min(retryDelay * 1.5, 6000);
           connect();
@@ -172,6 +207,9 @@ export function useMultiplayer(
 
     return () => {
       unmounted = true;
+      if (pingTimer) {
+        window.clearInterval(pingTimer);
+      }
       if (reconnectTimerRef.current) {
         window.clearTimeout(reconnectTimerRef.current);
       }

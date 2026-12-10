@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gioco-dei-bulbi",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-10-31",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*",
+      "/ws",
+      "/ws/*"
+    ]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BULBI_LOBBY",
+        "class_name": "BulbiLobbyDurableObject"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "BulbiLobbyDurableObject"
+      ]
+    }
+  ]
+}

@@ -9,27 +9,22 @@ import {
   sanitizeCosmetics,
   type PlayerCosmetics,
 } from './src/data/shop.ts';
-import type { GameState, TurnOwner } from './src/types/game.ts';
+import type { TurnOwner } from './src/types/game.ts';
 import type {
   ClientWsMessage,
   OnlinePlayer,
   ServerWsMessage,
 } from './src/types/multiplayer.ts';
+import { createInitialGameState } from './src/utils/gameEngine.ts';
 import {
-  applyTargetPlantForActor,
-  createInitialGameState,
-  discardCardFromHand,
-  endTurn,
-  getBilanciaSwapTargets,
-  getSchiumaTargets,
-  initiateCardPlayForActor,
-  performDrawPhase,
-  resolveBilanciaEqualize,
-  resolvePlayCadeiEDasti,
-  resolvePlayMarioSimple,
-  resolvePlayMarioWithDiscard,
-  resolveSchiumaDraw,
-} from './src/utils/gameEngine.ts';
+  applyAuthoritativeMatchAction,
+  CHALLENGE_TTL_MS,
+  MAX_WS_PAYLOAD_BYTES,
+  projectStateForSeat,
+  sanitizeName,
+  type ChallengeRecord,
+  type MatchRecord,
+} from './src/utils/multiplayerEngine.ts';
 
 interface ConnectedClient {
   id: string;
@@ -41,86 +36,15 @@ interface ConnectedClient {
   alive: boolean;
 }
 
-interface ChallengeRecord {
-  id: string;
-  fromId: string;
-  toId: string;
-  createdAt: number;
-}
-
-interface MatchRecord {
-  id: string;
-  p1Id: string; // maps to 'player' in GameState
-  p2Id: string; // maps to 'ai' in GameState
-  state: GameState;
-}
-
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
-
-function sanitizeName(raw: unknown, fallback: string): string {
-  if (typeof raw !== 'string') return fallback;
-  const cleaned = raw
-    .replace(/[\u0000-\u001F\u007F<>]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 20);
-  return cleaned.length >= 2 ? cleaned : fallback;
-}
-
-function redactCards(count: number, prefix: string) {
-  return Array.from({ length: count }, (_, idx) => ({
-    uid: `${prefix}_${idx}`,
-    cardId: 'bulbo' as const,
-  }));
-}
-
-function projectStateForSeat(
-  state: GameState,
-  seat: 'p1' | 'p2',
-  selfName: string,
-  opponentName: string
-): GameState {
-  const isP1 = seat === 'p1';
-  const myTurn =
-    (isP1 && state.currentTurn === 'player') || (!isP1 && state.currentTurn === 'ai');
-
-  const selfState = isP1 ? state.player : state.ai;
-  const oppState = isP1 ? state.ai : state.player;
-
-  let projectedWinner: GameState['winner'] = state.winner;
-  if (!isP1 && state.winner && state.winner !== 'draw') {
-    projectedWinner = state.winner === 'player' ? 'ai' : 'player';
-  }
-
-  return {
-    ...state,
-    currentTurn: myTurn ? 'player' : 'ai',
-    deck: redactCards(state.deck.length, 'deck_hidden'),
-    player: {
-      ...selfState,
-      id: 'player',
-      name: selfName,
-    },
-    ai: {
-      ...oppState,
-      id: 'ai',
-      name: opponentName,
-      hand: redactCards(oppState.hand.length, 'opp_hidden'),
-    },
-    pendingTargeting: myTurn ? state.pendingTargeting : null,
-    pendingChoice: myTurn ? state.pendingChoice : null,
-    winner: projectedWinner,
-    lastEventBanner: null,
-  };
-}
 
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
 
   const httpServer = http.createServer(app);
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_WS_PAYLOAD_BYTES });
 
   const clients = new Map<string, ConnectedClient>();
   const challenges = new Map<string, ChallengeRecord>();
@@ -131,6 +55,27 @@ async function startServer() {
   function sendToClient(client: ConnectedClient, msg: ServerWsMessage) {
     if (client.ws.readyState === WebSocket.OPEN) {
       client.ws.send(JSON.stringify(msg));
+    }
+  }
+
+  function pruneExpiredChallenges() {
+    const now = Date.now();
+    for (const [cid, ch] of challenges.entries()) {
+      if (now - ch.createdAt > CHALLENGE_TTL_MS) {
+        challenges.delete(cid);
+        const fromClient = clients.get(ch.fromId);
+        const toClient = clients.get(ch.toId);
+        if (fromClient) {
+          sendToClient(fromClient, {
+            type: 'challenge:cancelled',
+            challengeId: cid,
+            reason: 'Sfida scaduta.',
+          });
+        }
+        if (toClient) {
+          sendToClient(toClient, { type: 'challenge:cancelled', challengeId: cid });
+        }
+      }
     }
   }
 
@@ -256,7 +201,15 @@ async function startServer() {
 
       if (!msg || typeof msg !== 'object' || typeof msg.type !== 'string') return;
 
+      pruneExpiredChallenges();
+
       switch (msg.type) {
+        case 'presence:ping': {
+          client.alive = true;
+          sendToClient(client, { type: 'presence:pong' });
+          break;
+        }
+
         case 'presence:join': {
           if (msg.name) {
             client.name = sanitizeName(msg.name, client.name);
@@ -302,7 +255,6 @@ async function startServer() {
             sendToClient(client, { type: 'error', message: `${target.name} è già in partita.` });
             return;
           }
-          // Evita duplicati verso lo stesso giocatore
           for (const existing of challenges.values()) {
             if (existing.fromId === client.id && existing.toId === target.id) {
               return;
@@ -352,7 +304,7 @@ async function startServer() {
 
           const challenger = clients.get(ch.fromId);
           if (!challenger) {
-            sendToClient(client, { type: 'error', message: 'Il giocatore si è disconnesso.' });
+            sendToClient(client, { type: 'error', message: 'Lo sfidante si è disconnesso.' });
             return;
           }
 
@@ -397,7 +349,6 @@ async function startServer() {
         }
 
         default: {
-          // Azioni di gioco autoritative sul server
           if (!client.matchId) return;
           const match = matches.get(client.matchId);
           if (!match) return;
@@ -405,145 +356,8 @@ async function startServer() {
           const seat: 'p1' | 'p2' = match.p1Id === client.id ? 'p1' : 'p2';
           const actor: TurnOwner = seat === 'p1' ? 'player' : 'ai';
 
-          if (match.state.status !== 'PLAYING' || match.state.currentTurn !== actor) {
-            return;
-          }
-
-          let nextState = match.state;
-
-          switch (msg.type) {
-            case 'mp:draw':
-              nextState = performDrawPhase(match.state);
-              break;
-            case 'mp:end_turn':
-              nextState = endTurn(match.state);
-              break;
-            case 'mp:discard':
-              nextState = discardCardFromHand(match.state, actor, msg.cardUid);
-              break;
-            case 'mp:play_card':
-              nextState = initiateCardPlayForActor(match.state, actor, msg.cardUid);
-              break;
-            case 'mp:target_plant':
-              nextState = applyTargetPlantForActor(match.state, actor, msg.plantId);
-              break;
-            case 'mp:cancel_pending':
-              nextState = {
-                ...match.state,
-                pendingTargeting: null,
-                pendingChoice: null,
-              };
-              break;
-            case 'mp:schiuma_draw':
-              if (match.state.pendingChoice?.type === 'SCHIUMA_CHOICE') {
-                nextState = resolveSchiumaDraw(match.state, actor, msg.handCardUid);
-              }
-              break;
-            case 'mp:schiuma_target_mode':
-              if (match.state.pendingChoice?.type === 'SCHIUMA_CHOICE') {
-                const { validSproutPlantIds, validMembranePlantIds } = getSchiumaTargets(
-                  match.state,
-                  actor
-                );
-                nextState = {
-                  ...match.state,
-                  pendingChoice: null,
-                  pendingTargeting: {
-                    type: 'SCHIUMA_TARGET',
-                    handCardUid: msg.handCardUid,
-                    validSproutPlantIds,
-                    validMembranePlantIds,
-                  },
-                };
-              }
-              break;
-            case 'mp:mario_pick_discard': {
-              if (match.state.pendingChoice?.type !== 'MARIO_DISCARD_PICK') break;
-              const discardCard = match.state.discardPile.find(
-                (c) => c.uid === msg.discardCardUid
-              );
-              if (!discardCard) break;
-              if (discardCard.cardId === 'bulbo') {
-                nextState = resolvePlayMarioWithDiscard(
-                  match.state,
-                  actor,
-                  msg.handCardUid,
-                  discardCard.uid
-                );
-              } else {
-                const selfState = actor === 'player' ? match.state.player : match.state.ai;
-                const validOwnPlantIds = selfState.plants
-                  .filter((p) => !p.sproutCard && !p.membraneCard)
-                  .map((p) => p.id);
-                if (validOwnPlantIds.length === 1) {
-                  nextState = resolvePlayMarioWithDiscard(
-                    match.state,
-                    actor,
-                    msg.handCardUid,
-                    discardCard.uid,
-                    validOwnPlantIds[0]
-                  );
-                } else if (validOwnPlantIds.length > 1) {
-                  nextState = {
-                    ...match.state,
-                    pendingChoice: {
-                      type: 'MARIO_SPROUT_TARGET',
-                      handCardUid: msg.handCardUid,
-                      chosenDiscardCardUid: discardCard.uid,
-                      validOwnPlantIds,
-                    },
-                  };
-                } else {
-                  nextState = resolvePlayMarioSimple(match.state, actor, msg.handCardUid);
-                }
-              }
-              break;
-            }
-            case 'mp:mario_pick_bulb':
-              if (match.state.pendingChoice?.type === 'MARIO_SPROUT_TARGET') {
-                nextState = resolvePlayMarioWithDiscard(
-                  match.state,
-                  actor,
-                  msg.handCardUid,
-                  msg.discardCardUid,
-                  msg.plantId
-                );
-              }
-              break;
-            case 'mp:bilancia_equalize':
-              if (match.state.pendingChoice?.type === 'BILANCIA_CHOICE') {
-                nextState = resolveBilanciaEqualize(match.state, actor, msg.handCardUid);
-              }
-              break;
-            case 'mp:bilancia_swap_mode':
-              if (match.state.pendingChoice?.type === 'BILANCIA_CHOICE') {
-                const { validOwnPlantIds, validEnemyPlantIds } = getBilanciaSwapTargets(
-                  match.state,
-                  actor
-                );
-                nextState = {
-                  ...match.state,
-                  pendingChoice: null,
-                  pendingTargeting: {
-                    type: 'BILANCIA_SWAP_OWN',
-                    handCardUid: msg.handCardUid,
-                    validOwnPlantIds,
-                    validEnemyPlantIds,
-                  },
-                };
-              }
-              break;
-            case 'mp:cadei_dasti_plant':
-              if (match.state.pendingChoice?.type === 'CADEI_DASTI_GIVE_PLANT') {
-                nextState = resolvePlayCadeiEDasti(
-                  match.state,
-                  actor,
-                  msg.handCardUid,
-                  msg.plantId
-                );
-              }
-              break;
-          }
+          const { nextState, handled } = applyAuthoritativeMatchAction(match.state, actor, msg);
+          if (!handled) return;
 
           match.state = nextState;
           syncMatchToPlayers(match, false);
@@ -562,6 +376,7 @@ async function startServer() {
 
   // Heartbeat per ripulire connessioni cadute
   const heartbeatInterval = setInterval(() => {
+    pruneExpiredChallenges();
     for (const client of clients.values()) {
       if (!client.alive) {
         client.ws.terminate();
@@ -575,7 +390,7 @@ async function startServer() {
   httpServer.on('close', () => clearInterval(heartbeatInterval));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, playersOnline: clients.size });
+    res.json({ ok: true, playersOnline: clients.size, runtime: 'node' });
   });
 
   if (!IS_PROD) {

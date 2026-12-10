@@ -33,6 +33,7 @@ export interface MultiplayerMatchPayload {
 }
 
 export type ClientWsMessage =
+  | { type: 'presence:ping' }
   | { type: 'presence:join'; name?: string; bio?: string; profile?: PlayerCosmetics }
   | { type: 'presence:rename'; name: string }
   | { type: 'presence:profile'; profile: PlayerCosmetics; bio?: string }
@@ -60,6 +61,7 @@ export type ClientWsMessage =
   | { type: 'mp:cadei_dasti_plant'; handCardUid: string; plantId: string };
 
 export type ServerWsMessage =
+  | { type: 'presence:pong' }
   | { type: 'presence:welcome'; selfId: string; name: string }
   | { type: 'presence:list'; players: OnlinePlayer[] }
   | { type: 'challenge:sent'; challenge: SentChallenge }
