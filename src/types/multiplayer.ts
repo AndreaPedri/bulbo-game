@@ -1,0 +1,72 @@
+import type { PlayerCosmetics } from '../data/shop.ts';
+import type { GameState } from './game.ts';
+
+export interface OnlinePlayer {
+  id: string;
+  name: string;
+  bio?: string;
+  status: 'available' | 'busy';
+  profile?: PlayerCosmetics;
+}
+
+export interface IncomingChallenge {
+  challengeId: string;
+  fromId: string;
+  fromName: string;
+  fromBio?: string;
+  fromProfile?: PlayerCosmetics;
+}
+
+export interface SentChallenge {
+  challengeId: string;
+  toId: string;
+  toName: string;
+}
+
+export interface MultiplayerMatchPayload {
+  matchId: string;
+  opponentId: string;
+  opponentName: string;
+  opponentBio?: string;
+  opponentProfile?: PlayerCosmetics;
+  state: GameState;
+}
+
+export type ClientWsMessage =
+  | { type: 'presence:join'; name?: string; bio?: string; profile?: PlayerCosmetics }
+  | { type: 'presence:rename'; name: string }
+  | { type: 'presence:profile'; profile: PlayerCosmetics; bio?: string }
+  | { type: 'challenge:send'; toId: string }
+  | { type: 'challenge:cancel'; challengeId: string }
+  | { type: 'challenge:respond'; challengeId: string; accept: boolean }
+  | { type: 'match:leave' }
+  | { type: 'mp:draw' }
+  | { type: 'mp:end_turn' }
+  | { type: 'mp:discard'; cardUid: string }
+  | { type: 'mp:play_card'; cardUid: string }
+  | { type: 'mp:target_plant'; plantId: string }
+  | { type: 'mp:cancel_pending' }
+  | { type: 'mp:schiuma_draw'; handCardUid: string }
+  | { type: 'mp:schiuma_target_mode'; handCardUid: string }
+  | { type: 'mp:mario_pick_discard'; handCardUid: string; discardCardUid: string }
+  | {
+      type: 'mp:mario_pick_bulb';
+      handCardUid: string;
+      discardCardUid: string;
+      plantId: string;
+    }
+  | { type: 'mp:bilancia_equalize'; handCardUid: string }
+  | { type: 'mp:bilancia_swap_mode'; handCardUid: string }
+  | { type: 'mp:cadei_dasti_plant'; handCardUid: string; plantId: string };
+
+export type ServerWsMessage =
+  | { type: 'presence:welcome'; selfId: string; name: string }
+  | { type: 'presence:list'; players: OnlinePlayer[] }
+  | { type: 'challenge:sent'; challenge: SentChallenge }
+  | { type: 'challenge:incoming'; challenge: IncomingChallenge }
+  | { type: 'challenge:cancelled'; challengeId: string; reason?: string }
+  | { type: 'challenge:declined'; challengeId: string; byName: string }
+  | { type: 'match:started'; match: MultiplayerMatchPayload }
+  | { type: 'match:state'; match: MultiplayerMatchPayload }
+  | { type: 'match:opponent_left'; reason: string }
+  | { type: 'error'; message: string };

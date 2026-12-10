@@ -1,0 +1,6 @@
+{
+  "name": "Gioco dei Bulbi — Sintonia e Terra",
+  "description": "Gioco di carte botanico-fiabesco in italiano basato sul Ciclo del Bulbo e sui personaggi Mario, Dasti e Cadei.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

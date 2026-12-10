@@ -1,0 +1,660 @@
+import React, { useState } from 'react';
+import {
+  BookOpen,
+  Droplets,
+  Flower2,
+  Home,
+  Library,
+  RotateCcw,
+  Scale,
+  Shield,
+  ShoppingBag,
+  Sparkles,
+  Trophy,
+  X,
+} from 'lucide-react';
+import { ALL_CARD_IDS, CARD_DEFINITIONS, TARGET_SYNERGY_POINTS } from '../data/cards';
+import type { MatchCoinRewardBreakdown } from '../data/shop';
+import {
+  CardCategory,
+  CardId,
+  CardInstance,
+  GameState,
+  PendingModalChoice,
+  PlantStack,
+  ScoreBreakdown,
+} from '../types/game';
+import { GameCard } from './GameCard';
+import { PlantSlot } from './PlantSlot';
+import { CoinIcon } from './ProfileCosmetics';
+
+interface InspectModalProps {
+  cards: CardId[];
+  initialIndex?: number;
+  onClose: () => void;
+}
+
+export const CardInspectModal: React.FC<InspectModalProps> = ({
+  cards,
+  initialIndex = 0,
+  onClose,
+}) => {
+  const [activeIdx, setActiveIdx] = useState(initialIndex);
+  const activeCardId = cards[activeIdx] ?? cards[0];
+  if (!activeCardId) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="relative flex flex-col items-center gap-3 max-w-md w-full animate-card-enter"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="w-full flex items-center justify-between px-2">
+          {cards.length > 1 ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {cards.map((cid, idx) => (
+                <button
+                  key={`${cid}_${idx}`}
+                  type="button"
+                  onClick={() => setActiveIdx(idx)}
+                  className={`px-2.5 py-1 text-xs rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    idx === activeIdx
+                      ? 'bg-[#d99b26] text-[#1c1309] font-semibold'
+                      : 'bg-[#2a1d11] text-[#f0dec0] hover:bg-[#3d2b1a]'
+                  }`}
+                >
+                  {CARD_DEFINITIONS[cid].name}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className="text-xs text-[#e8d9be]">Ispezione Carta</span>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Chiudi ispezione"
+            className="w-9 h-9 rounded-lg bg-[#2a1d11] border border-[#b8893f]/50 text-[#f5e7c8] flex items-center justify-center hover:bg-[#422e1c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0c050]"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <GameCard cardId={activeCardId} variant="full" />
+      </div>
+    </div>
+  );
+};
+
+export const RulesModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="wood-frame rounded-[16px] p-2.5 max-w-2xl w-full max-h-[88vh] flex flex-col animate-card-enter"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="parchment-surface rounded-[10px] border border-[#5e3d20] flex flex-col max-h-[calc(88vh-20px)] overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-3.5 bg-[#e9d9b8] border-b border-[#c9b38c]">
+            <div className="flex items-center gap-2.5 text-[#2d1e10]">
+              <BookOpen className="w-5 h-5 text-[#7a4b14]" />
+              <h2 className="font-display font-bold text-lg sm:text-xl">
+                Regole del Gioco — Sintonia e Terra
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Chiudi regole"
+              className="w-9 h-9 rounded-lg bg-[#3a2614] text-[#f7dca1] flex items-center justify-center hover:bg-[#4e341c]"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-5 overflow-y-auto botanical-scroll space-y-5 text-[#2c2015] text-[14.5px] leading-relaxed">
+            <section className="space-y-1.5">
+              <h3 className="font-display font-bold text-base text-[#5a3614]">
+                1. Obiettivo e Preparazione
+              </h3>
+              <p>
+                Il mazzo conta <strong>54 carte</strong>. Ogni giocatore inizia con{' '}
+                <strong>5 carte</strong> in mano. Vince chi raggiunge per primo{' '}
+                <strong>{TARGET_SYNERGY_POINTS} Punti Sintonia</strong> sul proprio giardino, oppure
+                chi totalizza il punteggio più alto quando il mazzo di pesca si esaurisce.
+              </p>
+            </section>
+
+            <section className="space-y-1.5">
+              <h3 className="font-display font-bold text-base text-[#5a3614]">
+                2. Il Ciclo del Bulbo (dal basso verso l’alto)
+              </h3>
+              <ul className="list-disc pl-5 space-y-1">
+                <li>
+                  <strong>La Radice (+1 PT):</strong> si ancora sotto un Bulbo e lo protegge dagli
+                  effetti negativi avversari.
+                </li>
+                <li>
+                  <strong>Il Bulbo (1 PT):</strong> è la base di ogni pianta. Necessario per far
+                  crescere Germogli e Gigli.
+                </li>
+                <li>
+                  <strong>Il Germoglio (+2 PT):</strong> cresce sopra un Bulbo libero (senza
+                  Membrana).
+                </li>
+                <li>
+                  <strong>Il Giglio (5 PT totali):</strong> sboccia sopra un Germoglio, completa
+                  la pianta e fa pescare 1 carta extra.
+                </li>
+              </ul>
+            </section>
+
+            <section className="space-y-1.5">
+              <h3 className="font-display font-bold text-base text-[#5a3614]">
+                3. Flusso del Turno
+              </h3>
+              <ol className="list-decimal pl-5 space-y-1">
+                <li>
+                  <strong>Fase di Pesca:</strong> clicca sul mazzo per pescare 1 carta.
+                </li>
+                <li>
+                  <strong>Fase Azione:</strong> puoi giocare fino a <strong>2 carte</strong> dalla
+                  mano (selezionando eventuali bersagli sul tavolo).
+                </li>
+                <li>
+                  <strong>Fase Scarto e Fine Turno:</strong> se superi le{' '}
+                  <strong>6 carte</strong> in mano, scarta quelle in eccesso, poi premi{' '}
+                  <strong>Termina Turno</strong>.
+                </li>
+              </ol>
+            </section>
+
+            <section className="space-y-1.5">
+              <h3 className="font-display font-bold text-base text-[#5a3614]">
+                4. Elementi, Ambiente e Personaggi
+              </h3>
+              <ul className="list-disc pl-5 space-y-1">
+                <li>
+                  <strong>Il Piano Dastyano:</strong> resta al centro del tavolo (sostituendo un
+                  Piano precedente). Raddoppia i punti di tutti i Bulbi, ma vieta di giocare{' '}
+                  <em>La Schiuma</em>.
+                </li>
+                <li>
+                  <strong>La Membrana e La Schiuma:</strong> La Membrana protegge una pianta ma ne
+                  blocca la crescita; La Schiuma può dissolvere una Membrana, scartare un Germoglio
+                  non protetto o farti pescare 2 carte.
+                </li>
+                <li>
+                  <strong>Mario, Dasti e Cadei:</strong> offrono Punti Sintonia e abilità uniche
+                  (recupero dagli scarti, bonus +2 PT per ogni Giglio, furto di Germogli).
+                </li>
+                <li>
+                  <strong>La Placca e La Bilancia:</strong> La Placca protegge tutto il tuo Ciclo
+                  del Bulbo (+2 PT); La Bilancia pareggia le mani o scambia una pianta non fiorita.
+                </li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const DeckGalleryModal: React.FC<{
+  onSelectInspect: (cardId: CardId) => void;
+  onClose: () => void;
+}> = ({ onSelectInspect, onClose }) => {
+  const [filter, setFilter] = useState<'Tutte' | CardCategory>('Tutte');
+
+  const categories: Array<'Tutte' | CardCategory> = [
+    'Tutte',
+    'Ciclo del Bulbo',
+    'Elemento',
+    'Ambiente',
+    'Personaggio',
+    'Carta Coppia',
+    'Oggetto',
+  ];
+
+  const visibleIds = ALL_CARD_IDS.filter(
+    (id) => filter === 'Tutte' || CARD_DEFINITIONS[id].category === filter
+  );
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="wood-frame rounded-[16px] p-2.5 max-w-5xl w-full max-h-[90vh] flex flex-col animate-card-enter"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="parchment-surface rounded-[10px] border border-[#5e3d20] flex flex-col max-h-[calc(90vh-20px)] overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-[#e9d9b8] border-b border-[#c9b38c]">
+            <div className="flex items-center gap-2.5 text-[#2d1e10]">
+              <Library className="w-5 h-5 text-[#7a4b14]" />
+              <h2 className="font-display font-bold text-lg">
+                Erbario delle Carte (14 Tipi · 54 Carte Totali)
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Chiudi galleria"
+              className="w-9 h-9 rounded-lg bg-[#3a2614] text-[#f7dca1] flex items-center justify-center hover:bg-[#4e341c]"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Interactive filter tabs */}
+          <div className="flex items-center gap-1.5 px-5 py-2.5 bg-[#efe2c6] border-b border-[#d4be96] overflow-x-auto">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setFilter(cat)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  filter === cat
+                    ? 'bg-[#3a2614] text-[#f7dca1]'
+                    : 'bg-[#e3d1ae] text-[#46321e] hover:bg-[#d8c196]'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="p-5 overflow-y-auto botanical-scroll grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 justify-items-center bg-[#1e2d22]/95">
+            {visibleIds.map((id) => (
+              <div key={id} className="flex flex-col items-center gap-1.5">
+                <div
+                  onClick={() => onSelectInspect(id)}
+                  className="cursor-pointer transition-transform hover:-translate-y-1"
+                >
+                  <GameCard cardId={id} variant="full" />
+                </div>
+                <span className="text-xs text-[#e5d5b5]">
+                  Copie nel mazzo: <strong className="font-mono-num">{CARD_DEFINITIONS[id].copiesInDeck}</strong>
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface ChoiceActionModalProps {
+  choice: PendingModalChoice;
+  gameState: GameState;
+  onCancel: () => void;
+  onSchiumaDraw: (handCardUid: string) => void;
+  onSchiumaTargetMode: (handCardUid: string) => void;
+  onMarioPickDiscard: (handCardUid: string, discardCard: CardInstance) => void;
+  onMarioPickBulbTarget: (
+    handCardUid: string,
+    discardCardUid: string,
+    plantId: string
+  ) => void;
+  onBilanciaEqualize: (handCardUid: string) => void;
+  onBilanciaSwapMode: (handCardUid: string) => void;
+  onCadeiDastiSelectPlant: (handCardUid: string, plantId: string) => void;
+}
+
+export const ChoiceActionModal: React.FC<ChoiceActionModalProps> = ({
+  choice,
+  gameState,
+  onCancel,
+  onSchiumaDraw,
+  onSchiumaTargetMode,
+  onMarioPickDiscard,
+  onMarioPickBulbTarget,
+  onBilanciaEqualize,
+  onBilanciaSwapMode,
+  onCadeiDastiSelectPlant,
+}) => {
+  const pianoActive = Boolean(gameState.pianoDastyano);
+  const dastiCount = gameState.player.characters.filter((c) => c.cardId === 'dasti').length;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+      <div className="wood-frame rounded-[16px] p-2.5 max-w-lg w-full animate-card-enter">
+        <div className="parchment-surface rounded-[10px] border border-[#5e3d20] p-5 space-y-4">
+          {choice.type === 'SCHIUMA_CHOICE' && (
+            <>
+              <div className="flex items-center gap-2 text-[#254b4d]">
+                <Droplets className="w-5 h-5" />
+                <h3 className="font-display font-bold text-lg">La Schiuma — Scegli Effetto</h3>
+              </div>
+              <p className="text-sm text-[#3b2c1d]">
+                Puoi usare La Schiuma per rimuovere un Germoglio avversario o una Membrana dal
+                campo, oppure giocarla su di te per pescare 2 carte.
+              </p>
+              <div className="flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  disabled={!choice.canTargetField}
+                  onClick={() => onSchiumaTargetMode(choice.handCardUid)}
+                  className={`px-4 py-2.5 rounded-lg text-sm font-medium text-left border transition-colors ${
+                    choice.canTargetField
+                      ? 'bg-[#254b4d] text-[#f1faf9] border-[#5ba39f] hover:bg-[#2f5f61]'
+                      : 'bg-[#d8cbb0] text-[#786a56] border-[#bfa984] cursor-not-allowed'
+                  }`}
+                >
+                  Rimuovi un Germoglio avversario o una Membrana
+                  {!choice.canTargetField && ' (Nessun bersaglio valido sul campo)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSchiumaDraw(choice.handCardUid)}
+                  className="px-4 py-2.5 rounded-lg text-sm font-medium text-left bg-[#3a2614] text-[#f7dca1] border border-[#b8893f] hover:bg-[#4e341c] transition-colors"
+                >
+                  Gioca su di te e pesca 2 carte dal mazzo
+                </button>
+              </div>
+            </>
+          )}
+
+          {choice.type === 'MARIO_DISCARD_PICK' && (
+            <>
+              <div className="flex items-center gap-2 text-[#5a3622]">
+                <Sparkles className="w-5 h-5" />
+                <h3 className="font-display font-bold text-lg">
+                  Mario — Recupera dagli Scarti
+                </h3>
+              </div>
+              <p className="text-sm text-[#3b2c1d]">
+                Scegli un Bulbo o un Germoglio dalla pila degli scarti da mettere subito nel tuo
+                giardino.
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto botanical-scroll p-1">
+                {choice.eligibleDiscardCards.map((card) => (
+                  <button
+                    key={card.uid}
+                    type="button"
+                    onClick={() => onMarioPickDiscard(choice.handCardUid, card)}
+                    className="p-2.5 rounded-lg bg-[#e6d5b3] border border-[#7c5328] hover:border-[#d99b26] hover:bg-[#efe1c4] text-left transition-colors"
+                  >
+                    <div className="font-display font-bold text-sm text-[#2d1e10]">
+                      {CARD_DEFINITIONS[card.cardId].name}
+                    </div>
+                    <div className="text-xs text-[#61472c] mt-0.5">
+                      {CARD_DEFINITIONS[card.cardId].badgeText}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {choice.type === 'MARIO_SPROUT_TARGET' && (
+            <>
+              <div className="flex items-center gap-2 text-[#2d522f]">
+                <Flower2 className="w-5 h-5" />
+                <h3 className="font-display font-bold text-lg">
+                  Scegli dove innestare il Germoglio
+                </h3>
+              </div>
+              <p className="text-sm text-[#3b2c1d]">
+                Seleziona uno dei tuoi Bulbi liberi per ricevere il Germoglio recuperato da Mario.
+              </p>
+              <div className="flex flex-wrap gap-3 justify-center py-2 bg-[#1c2b20] rounded-lg p-3">
+                {gameState.player.plants
+                  .filter((p) => choice.validOwnPlantIds.includes(p.id))
+                  .map((plant) => (
+                    <PlantSlot
+                      key={plant.id}
+                      plant={plant}
+                      pianoActive={pianoActive}
+                      marioDastiActive={gameState.player.marioDastiActive}
+                      dastiCount={dastiCount}
+                      ownerHasPlacca={gameState.player.placche.length > 0}
+                      isValidTarget
+                      onSelectTarget={() =>
+                        onMarioPickBulbTarget(
+                          choice.handCardUid,
+                          choice.chosenDiscardCardUid,
+                          plant.id
+                        )
+                      }
+                    />
+                  ))}
+              </div>
+            </>
+          )}
+
+          {choice.type === 'BILANCIA_CHOICE' && (
+            <>
+              <div className="flex items-center gap-2 text-[#463a24]">
+                <Scale className="w-5 h-5" />
+                <h3 className="font-display font-bold text-lg">La Bilancia — Scegli Equilibrio</h3>
+              </div>
+              <p className="text-sm text-[#3b2c1d]">
+                Puoi pareggiare il numero di carte in mano con Avversario oppure scambiare una tua
+                pianta non fiorita con una sua pianta in crescita non protetta.
+              </p>
+              <div className="flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onBilanciaEqualize(choice.handCardUid)}
+                  className="px-4 py-2.5 rounded-lg text-sm font-medium text-left bg-[#3a2614] text-[#f7dca1] border border-[#b8893f] hover:bg-[#4e341c] transition-colors"
+                >
+                  Pareggia le mani (pesca fino al valore più alto tra i due)
+                </button>
+                <button
+                  type="button"
+                  disabled={!choice.canSwapGrowth}
+                  onClick={() => onBilanciaSwapMode(choice.handCardUid)}
+                  className={`px-4 py-2.5 rounded-lg text-sm font-medium text-left border transition-colors ${
+                    choice.canSwapGrowth
+                      ? 'bg-[#2c4e34] text-[#f1faf1] border-[#6ca853] hover:bg-[#376141]'
+                      : 'bg-[#d8cbb0] text-[#786a56] border-[#bfa984] cursor-not-allowed'
+                  }`}
+                >
+                  Scambia una pianta in crescita non fiorita
+                  {!choice.canSwapGrowth && ' (Scambio non disponibile ora)'}
+                </button>
+              </div>
+            </>
+          )}
+
+          {choice.type === 'CADEI_DASTI_GIVE_PLANT' && (
+            <>
+              <div className="flex items-center gap-2 text-[#632929]">
+                <Shield className="w-5 h-5" />
+                <h3 className="font-display font-bold text-lg">
+                  Cadei e Dasti — Scegli la pianta da passare
+                </h3>
+              </div>
+              <p className="text-sm text-[#3b2c1d]">
+                Guadagni +2 PT e peschi 3 carte, ma devi passare una tua pianta all’avversario (e
+                riceverne una sua).
+              </p>
+              <div className="flex flex-wrap gap-3 justify-center py-3 bg-[#1c2b20] rounded-lg">
+                {gameState.player.plants.map((plant) => (
+                  <PlantSlot
+                    key={plant.id}
+                    plant={plant}
+                    pianoActive={pianoActive}
+                    marioDastiActive={gameState.player.marioDastiActive}
+                    dastiCount={dastiCount}
+                    ownerHasPlacca={gameState.player.placche.length > 0}
+                    isValidTarget
+                    onSelectTarget={() =>
+                      onCadeiDastiSelectPlant(choice.handCardUid, plant.id)
+                    }
+                  />
+                ))}
+              </div>
+            </>
+          )}
+
+          <div className="flex justify-end pt-2 border-t border-[#d8c5a0]">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-4 py-2 rounded-lg text-sm font-medium bg-[#e3d1ae] text-[#3a2614] hover:bg-[#d5bf94]"
+            >
+              Annulla
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface VictoryModalProps {
+  winner: 'player' | 'ai' | 'draw';
+  winReason: string;
+  playerScore: ScoreBreakdown;
+  aiScore: ScoreBreakdown;
+  turnNumber: number;
+  opponentName?: string;
+  coinReward?: MatchCoinRewardBreakdown | null;
+  actionLabel?: string;
+  onNewGame: () => void;
+  onReturnMenu?: () => void;
+  onOpenShop?: () => void;
+}
+
+export const VictoryModal: React.FC<VictoryModalProps> = ({
+  winner,
+  winReason,
+  playerScore,
+  aiScore,
+  turnNumber,
+  opponentName = 'Avversario',
+  coinReward,
+  actionLabel = 'Nuova Partita',
+  onNewGame,
+  onReturnMenu,
+  onOpenShop,
+}) => {
+  const headline =
+    winner === 'player'
+      ? 'Vittoria del Giardino!'
+      : winner === 'ai'
+      ? `Vince ${opponentName}`
+      : 'Sintonia in Parità!';
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+      <div className="wood-frame rounded-[18px] p-3 max-w-xl w-full animate-card-enter">
+        <div className="parchment-surface rounded-[12px] border border-[#5e3d20] p-6 space-y-5">
+          <div className="flex flex-col items-center text-center gap-2">
+            <div className="w-12 h-12 rounded-full bg-[#3a2614] text-[#f7dca1] border-2 border-[#d99b26] flex items-center justify-center">
+              <Trophy className="w-6 h-6" />
+            </div>
+            <h2 className="font-display font-bold text-2xl text-[#2a1d12]">{headline}</h2>
+            <p className="text-sm text-[#4e3823] max-w-md">{winReason}</p>
+            <div className="text-xs text-[#6d543a]">
+              Partita conclusa al Turno {turnNumber}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              { title: 'Il Tuo Giardino', score: playerScore, isWinner: winner === 'player' },
+              { title: opponentName, score: aiScore, isWinner: winner === 'ai' },
+            ].map((side) => (
+              <div
+                key={side.title}
+                className={`rounded-lg p-3.5 border ${
+                  side.isWinner
+                    ? 'bg-[#f4e7c6] border-[#b8893f]'
+                    : 'bg-[#ede0c3] border-[#cbb48c]'
+                }`}
+              >
+                <div className="flex items-center justify-between border-b border-[#cbb48c] pb-2 mb-2">
+                  <span className="font-display font-bold text-sm text-[#2a1d12]">
+                    {side.title}
+                  </span>
+                  <span className="font-mono-num font-bold text-lg text-[#6d451c]">
+                    {side.score.total} PT
+                  </span>
+                </div>
+                <dl className="space-y-1 text-xs text-[#3b2c1d]">
+                  <div className="flex justify-between">
+                    <dt>Piante &amp; Ciclo</dt>
+                    <dd className="font-mono-num">{side.score.plantsPts} PT</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt>Bonus Gigli (Dasti)</dt>
+                    <dd className="font-mono-num">{side.score.dastiBonusPts} PT</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt>Personaggi</dt>
+                    <dd className="font-mono-num">{side.score.charactersPts} PT</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt>Placca Encomio</dt>
+                    <dd className="font-mono-num">{side.score.objectsPts} PT</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt>Bonus Coppia</dt>
+                    <dd className="font-mono-num">{side.score.instantBonusPts} PT</dd>
+                  </div>
+                </dl>
+              </div>
+            ))}
+          </div>
+
+          {coinReward && (
+            <div className="rounded-xl px-4 py-3 bg-[#f4e5c0] border border-[#c99b44] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[#3a2614]">
+                <CoinIcon className="w-5 h-5 shrink-0" />
+                <span className="font-display font-bold text-sm">
+                  +{coinReward.total} Monete guadagnate
+                </span>
+              </div>
+              <div className="text-[11.5px] text-[#5e4425] font-mono-num">
+                Partita +{coinReward.base} · Punti +{coinReward.pointsBonus}
+                {coinReward.liliesBonus > 0 ? ` · Gigli +${coinReward.liliesBonus}` : ''}
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onNewGame}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#2c4e34] text-[#faf5e6] border border-[#78a363] font-medium text-sm hover:bg-[#386242] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              {actionLabel}
+            </button>
+            {onReturnMenu && (
+              <button
+                type="button"
+                onClick={onReturnMenu}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#e3d1ae] text-[#3a2614] border border-[#b8893f]/75 font-medium text-sm hover:bg-[#d5bf94] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Home className="w-4 h-4" />
+                Menu
+              </button>
+            )}
+            {onOpenShop && (
+              <button
+                type="button"
+                onClick={onOpenShop}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#523519] text-[#fbe3a6] border border-[#b8893f]/75 font-medium text-sm hover:bg-[#664220] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ShoppingBag className="w-4 h-4 text-[#ffd773]" />
+                Vai allo Shop
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
