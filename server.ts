@@ -342,6 +342,85 @@ async function startServer() {
           break;
         }
 
+        case 'social:friend_request': {
+          const targetById = msg.toId ? clients.get(msg.toId) : undefined;
+          const wantedName = typeof msg.toName === 'string' ? msg.toName.trim().toLowerCase() : '';
+          const targetByName = wantedName
+            ? Array.from(clients.values()).find((c) => c.name.toLowerCase() === wantedName)
+            : undefined;
+          const target = targetById || targetByName;
+          if (!target || target.id === client.id) return;
+
+          sendToClient(target, {
+            type: 'social:friend_request',
+            fromId: client.id,
+            fromName: client.name,
+            fromProfile: client.profile,
+          });
+          break;
+        }
+
+        case 'social:friend_respond': {
+          const wantedName = typeof msg.toName === 'string' ? msg.toName.trim().toLowerCase() : '';
+          if (!wantedName) return;
+          const target = Array.from(clients.values()).find(
+            (c) => c.id !== client.id && c.name.toLowerCase() === wantedName
+          );
+          if (!target) return;
+
+          sendToClient(target, {
+            type: 'social:friend_responded',
+            fromName: client.name,
+            accept: Boolean(msg.accept),
+          });
+          break;
+        }
+
+        case 'social:chat': {
+          const wantedName = typeof msg.toName === 'string' ? msg.toName.trim().toLowerCase() : '';
+          const text =
+            typeof msg.text === 'string'
+              ? msg.text.replace(/[\u0000-\u001F\u007F<>]/g, '').trim().slice(0, 260)
+              : '';
+          if (!wantedName || !text) return;
+          const target = Array.from(clients.values()).find(
+            (c) => c.id !== client.id && c.name.toLowerCase() === wantedName
+          );
+          if (!target) return;
+
+          sendToClient(target, {
+            type: 'social:chat',
+            fromName: client.name,
+            text,
+            sentAt: Date.now(),
+          });
+          break;
+        }
+
+        case 'social:gift': {
+          const wantedName = typeof msg.toName === 'string' ? msg.toName.trim().toLowerCase() : '';
+          if (!wantedName) return;
+          const target = Array.from(clients.values()).find(
+            (c) => c.id !== client.id && c.name.toLowerCase() === wantedName
+          );
+          if (!target) return;
+
+          sendToClient(target, {
+            type: 'social:gift',
+            fromName: client.name,
+            giftType: msg.giftType,
+            itemCategory: msg.itemCategory,
+            itemId: msg.itemId,
+            coinsAmount: msg.coinsAmount,
+            message:
+              typeof msg.message === 'string'
+                ? msg.message.replace(/[\u0000-\u001F\u007F<>]/g, '').trim().slice(0, 140)
+                : '',
+            createdAt: Date.now(),
+          });
+          break;
+        }
+
         case 'match:leave': {
           endMatchForUser(client.id, `${client.name} ha lasciato la partita.`);
           broadcastPresence();

@@ -12,7 +12,17 @@ export type CardId =
   | 'cadei_dasti'
   | 'mario_dasti'
   | 'placca'
-  | 'bilancia';
+  | 'bilancia'
+  | 'cartongesso'
+  | 'gradiente'
+  | 'trapano'
+  | 'edificio'
+  | 'silicone'
+  | 'teorema_dasti'
+  | 'raggio'
+  | 'crosta'
+  | 'plug'
+  | 'seme_eterno';
 
 export type CardCategory =
   | 'Ciclo del Bulbo'
@@ -22,15 +32,15 @@ export type CardCategory =
   | 'Carta Coppia'
   | 'Oggetto';
 
-export type CardRarity = 'Comune' | 'Non Comune' | 'Raro';
+export type CardRarity = 'Comune' | 'Non Comune' | 'Raro' | 'Mitico';
 
 export interface CardDefinition {
   id: CardId;
-  code: string; // e.g. '01/54'
+  code: string;
   name: string;
   category: CardCategory;
   subtype: string;
-  badgeText: string; // e.g. '1 PT', '+2 PT', 'Scudo'
+  badgeText: string;
   rarity: CardRarity;
   effectTitle: string;
   ruleText: string;
@@ -52,6 +62,8 @@ export interface PlantStack {
   sproutCard?: CardInstance;
   lilyCard?: CardInstance;
   membraneCard?: CardInstance;
+  siliconeCard?: CardInstance;
+  crustCard?: CardInstance;
 }
 
 export interface PlayerState {
@@ -61,6 +73,9 @@ export interface PlayerState {
   plants: PlantStack[];
   characters: CardInstance[];
   placche: CardInstance[];
+  cartongessi: CardInstance[];
+  edifici: CardInstance[];
+  plugs: CardInstance[];
   bonusPoints: number;
   marioDastiActive: boolean;
 }
@@ -77,6 +92,8 @@ export interface ScoreBreakdown {
 
 export type TurnOwner = 'player' | 'ai';
 export type TurnPhase = 'DRAW' | 'ACTION' | 'DISCARD';
+
+export type StructureTargetKind = 'cartongesso' | 'edificio' | 'placca' | 'plug';
 
 export type PendingTargeting =
   | {
@@ -100,10 +117,34 @@ export type PendingTargeting =
       validPlantIds: string[];
     }
   | {
+      type: 'PLACE_SILICONE';
+      handCardUid: string;
+      validPlantIds: string[];
+    }
+  | {
+      type: 'PLACE_CROSTA';
+      handCardUid: string;
+      validPlantIds: string[];
+    }
+  | {
+      type: 'RAGGIO_TARGET';
+      handCardUid: string;
+      validEnemyPlantIds: string[];
+    }
+  | {
       type: 'SCHIUMA_TARGET';
       handCardUid: string;
       validSproutPlantIds: string[];
       validMembranePlantIds: string[];
+    }
+  | {
+      type: 'TRAPANO_TARGET';
+      handCardUid: string;
+      validEnemyPlantIds: string[];
+      canBreakCartongesso: boolean;
+      canBreakEdificio: boolean;
+      canBreakPlacca: boolean;
+      canBreakPlug: boolean;
     }
   | {
       type: 'CADEI_STEAL_SPROUT';

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PlayerCosmetics } from '../data/shop';
+import type { PlayerCosmetics, ShopCategory } from '../data/shop';
 import type {
   ClientWsMessage,
   IncomingChallenge,
@@ -12,23 +12,45 @@ import { soundFX } from '../utils/sound';
 
 const STORAGE_NAME_KEY = 'bulbi_player_name';
 
+export type MultiplayerBackendStatus = 'checking' | 'ok' | 'static_only';
+export type SocialServerEvent = Extract<
+  ServerWsMessage,
+  {
+    type:
+      | 'social:friend_request'
+      | 'social:friend_responded'
+      | 'social:chat'
+      | 'social:gift';
+  }
+>;
+
 export function useMultiplayer(
   equippedProfile: PlayerCosmetics,
   bio: string,
-  onMatchStart?: (match: MultiplayerMatchPayload) => void
+  onMatchStart?: (match: MultiplayerMatchPayload) => void,
+  preferredName?: string,
+  onSocialEvent?: (event: SocialServerEvent) => void
 ) {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
   const onMatchStartRef = useRef(onMatchStart);
   onMatchStartRef.current = onMatchStart;
+  const onSocialEventRef = useRef(onSocialEvent);
+  onSocialEventRef.current = onSocialEvent;
   const profileRef = useRef(equippedProfile);
   profileRef.current = equippedProfile;
   const bioRef = useRef(bio);
   bioRef.current = bio;
+  const preferredNameRef = useRef(preferredName);
+  preferredNameRef.current = preferredName;
 
   const [connected, setConnected] = useState(false);
+  const [backendStatus, setBackendStatus] = useState<MultiplayerBackendStatus>('checking');
   const [selfId, setSelfId] = useState<string | null>(null);
   const [playerName, setPlayerName] = useState<string>(() => {
+    if (preferredName && preferredName.trim().length >= 2) {
+      return preferredName.trim();
+    }
     try {
       return localStorage.getItem(STORAGE_NAME_KEY) || '';
     } catch {
@@ -53,11 +75,30 @@ export function useMultiplayer(
     let retryDelay = 900;
     let pingTimer: number | null = null;
 
+    const configuredWs = (import.meta.env.VITE_WS_URL as string | undefined)?.trim();
+
+    if (!configuredWs) {
+      fetch('/api/health')
+        .then(async (res) => {
+          if (unmounted) return;
+          const ct = res.headers.get('content-type') || '';
+          if (res.ok && ct.includes('application/json')) {
+            setBackendStatus('ok');
+          } else {
+            setBackendStatus('static_only');
+          }
+        })
+        .catch(() => {
+          if (!unmounted) setBackendStatus('static_only');
+        });
+    } else {
+      setBackendStatus('ok');
+    }
+
     const resolveWsUrl = () => {
-      const configured = (import.meta.env.VITE_WS_URL as string | undefined)?.trim();
-      if (configured) {
+      if (configuredWs) {
         try {
-          const parsed = new URL(configured);
+          const parsed = new URL(configuredWs);
           if (parsed.protocol === 'ws:' || parsed.protocol === 'wss:') {
             return parsed.toString();
           }
@@ -78,11 +119,14 @@ export function useMultiplayer(
         if (unmounted) return;
         retryDelay = 900;
         setConnected(true);
-        let savedName = '';
-        try {
-          savedName = localStorage.getItem(STORAGE_NAME_KEY) || '';
-        } catch {
-          savedName = '';
+        setBackendStatus('ok');
+        let savedName = preferredNameRef.current?.trim() || '';
+        if (!savedName) {
+          try {
+            savedName = localStorage.getItem(STORAGE_NAME_KEY) || '';
+          } catch {
+            savedName = '';
+          }
         }
         ws.send(
           JSON.stringify({
@@ -175,6 +219,13 @@ export function useMultiplayer(
             setActiveMatch(null);
             break;
 
+          case 'social:friend_request':
+          case 'social:friend_responded':
+          case 'social:chat':
+          case 'social:gift':
+            onSocialEventRef.current?.(msg);
+            break;
+
           case 'error':
             setNotice(msg.message);
             break;
@@ -223,6 +274,13 @@ export function useMultiplayer(
     }
   }, [connected, equippedProfile, bio, sendRaw]);
 
+  useEffect(() => {
+    const nextName = preferredName?.trim();
+    if (connected && nextName && nextName.length >= 2 && nextName !== playerName) {
+      sendRaw({ type: 'presence:rename', name: nextName });
+    }
+  }, [connected, preferredName, playerName, sendRaw]);
+
   const renamePlayer = useCallback(
     (name: string) => {
       sendRaw({ type: 'presence:rename', name });
@@ -259,10 +317,46 @@ export function useMultiplayer(
     sendRaw({ type: 'match:leave' });
   }, [sendRaw]);
 
+  const sendSocialFriendRequest = useCallback(
+    (params: { toId?: string; toName?: string }) => {
+      sendRaw({ type: 'social:friend_request', ...params });
+    },
+    [sendRaw]
+  );
+
+  const sendSocialFriendRespond = useCallback(
+    (toName: string, accept: boolean) => {
+      sendRaw({ type: 'social:friend_respond', toName, accept });
+    },
+    [sendRaw]
+  );
+
+  const sendSocialChat = useCallback(
+    (toName: string, text: string) => {
+      sendRaw({ type: 'social:chat', toName, text });
+    },
+    [sendRaw]
+  );
+
+  const sendSocialGift = useCallback(
+    (params: {
+      toName: string;
+      giftType: 'item' | 'coins';
+      itemCategory?: ShopCategory;
+      itemId?: string;
+      coinsAmount?: number;
+      message: string;
+    }) => {
+      sendRaw({ type: 'social:gift', ...params });
+    },
+    [sendRaw]
+  );
+
   const otherPlayers = onlinePlayers.filter((p) => p.id !== selfId);
 
   return {
     connected,
+    backendStatus,
     selfId,
     playerName,
     otherPlayers,
@@ -277,5 +371,9 @@ export function useMultiplayer(
     respondChallenge,
     leaveMatch,
     sendMatchAction: sendRaw,
+    sendSocialFriendRequest,
+    sendSocialFriendRespond,
+    sendSocialChat,
+    sendSocialGift,
   };
 }

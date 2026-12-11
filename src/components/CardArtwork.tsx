@@ -282,6 +282,377 @@ const SvgFallbackOrArt: React.FC<{ cardId: CardId }> = ({ cardId }) => {
         </svg>
       );
 
+    case 'cartongesso':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="gypsumBg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#efe8d8" />
+              <stop offset="100%" stopColor="#d8ccb4" />
+            </linearGradient>
+            <linearGradient id="gypsumBoard" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#faf6ec" />
+              <stop offset="100%" stopColor="#ded2ba" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#gypsumBg)" />
+          <path d="M0 144 Q120 132 240 142 L240 180 L0 180 Z" fill="#526b42" opacity="0.38" />
+          {/* Back layered panel */}
+          <rect x="46" y="28" width="154" height="114" rx="5" fill="#c7b89c" stroke="#5e472c" strokeWidth="2" />
+          {/* Main Gypsum drywall board */}
+          <rect x="34" y="38" width="156" height="114" rx="5" fill="url(#gypsumBoard)" stroke="#4f3921" strokeWidth="2.4" />
+          <line x1="36" y1="48" x2="188" y2="48" stroke="#99b389" strokeWidth="5" opacity="0.6" />
+          <line x1="36" y1="142" x2="188" y2="142" stroke="#99b389" strokeWidth="5" opacity="0.6" />
+          {/* Joint tape & plaster marks */}
+          <rect x="98" y="42" width="28" height="106" fill="#e8dec7" stroke="#b9a684" strokeWidth="1" strokeDasharray="3 3" />
+          {/* Screws */}
+          <circle cx="50" cy="58" r="3" fill="#6b563c" />
+          <circle cx="50" cy="132" r="3" fill="#6b563c" />
+          <circle cx="174" cy="58" r="3" fill="#6b563c" />
+          <circle cx="174" cy="132" r="3" fill="#6b563c" />
+          {/* Botanical sprig tucked beside the wall */}
+          <path d="M188 150 C190 120, 200 100, 214 82" stroke="#3c6e37" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+          <path d="M196 122 C210 118, 222 106, 224 94 C210 96, 198 108, 196 122 Z" fill="#73a959" stroke="#2d4c25" strokeWidth="1.4" />
+        </svg>
+      );
+
+    case 'gradiente':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="gardenGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#6c4927" />
+              <stop offset="35%" stopColor="#d99d36" />
+              <stop offset="70%" stopColor="#75b55c" />
+              <stop offset="100%" stopColor="#fff4c4" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#gardenGradient)" />
+          {/* Soft harmonic terraces */}
+          <path d="M0 132 Q80 112 160 126 T240 116 L240 180 L0 180 Z" fill="#3a5f32" opacity="0.45" />
+          <path d="M0 150 Q110 134 240 148 L240 180 L0 180 Z" fill="#432c19" opacity="0.6" />
+          {/* 3-stage progression silhouettes: Bulbo -> Germoglio -> Giglio */}
+          <path d="M56 120 C60 130, 72 138, 70 150 C68 158, 62 162, 56 162 C50 162, 44 158, 42 150 C40 138, 52 130, 56 120 Z" fill="#f3c664" stroke="#472d13" strokeWidth="1.8" />
+          <path d="M120 148 L120 100" stroke="#2e5c2a" strokeWidth="4" strokeLinecap="round" />
+          <path d="M120 120 C104 114, 96 102, 94 92 C108 94, 116 106, 120 120 Z" fill="#9cd46e" stroke="#254720" strokeWidth="1.5" />
+          <path d="M120 112 C136 104, 146 92, 148 82 C134 86, 124 96, 120 112 Z" fill="#9cd46e" stroke="#254720" strokeWidth="1.5" />
+          <path d="M184 146 L184 78" stroke="#2e5c2a" strokeWidth="4.2" strokeLinecap="round" />
+          <path d="M184 82 C164 74, 160 50, 174 42 C180 56, 184 70, 184 82 Z" fill="#fffdf4" stroke="#5e431c" strokeWidth="1.6" />
+          <path d="M184 82 C204 74, 208 50, 194 42 C188 56, 184 70, 184 82 Z" fill="#fffdf4" stroke="#5e431c" strokeWidth="1.6" />
+          <path d="M184 78 C176 58, 180 38, 184 30 C188 38, 192 58, 184 78 Z" fill="#fff1bf" stroke="#5e431c" strokeWidth="1.6" />
+        </svg>
+      );
+
+    case 'trapano':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="workshopBg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ede0c6" />
+              <stop offset="100%" stopColor="#cfba95" />
+            </linearGradient>
+            <linearGradient id="drillSteel" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#d9e0e3" />
+              <stop offset="50%" stopColor="#8d999e" />
+              <stop offset="100%" stopColor="#586369" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#workshopBg)" />
+          {/* Impact sparks */}
+          <path d="M184 68 L206 54 M192 84 L216 84 M184 100 L204 114" stroke="#d99426" strokeWidth="3" strokeLinecap="round" />
+          {/* Handle */}
+          <path d="M62 88 L46 144 C44 150, 50 156, 58 156 L72 156 C78 156, 82 150, 84 142 L94 94 Z" fill="#5e3a1e" stroke="#2c190b" strokeWidth="2.2" />
+          {/* Trigger */}
+          <path d="M88 102 L98 118 L84 120 Z" fill="#3a2614" />
+          {/* Drill body (botanical brass & moss casing) */}
+          <rect x="44" y="54" width="84" height="44" rx="12" fill="#345c3c" stroke="#1c3321" strokeWidth="2.4" />
+          <rect x="54" y="64" width="44" height="10" rx="4" fill="#d9a03b" opacity="0.85" />
+          {/* Chuck */}
+          <polygon points="128,62 148,68 148,84 128,90" fill="#4f585c" stroke="#24292b" strokeWidth="2" />
+          {/* Spiral drill bit */}
+          <polygon points="148,72 204,76 148,80" fill="url(#drillSteel)" stroke="#2e3538" strokeWidth="1.6" />
+          <path d="M156 72 L162 80 M168 73 L174 79 M180 74 L186 78" stroke="#2e3538" strokeWidth="1.5" />
+          {/* Cracked plaster chips */}
+          <polygon points="196,126 212,120 206,136" fill="#faf5e8" stroke="#6d563c" strokeWidth="1.2" />
+          <polygon points="172,138 184,132 182,146" fill="#faf5e8" stroke="#6d563c" strokeWidth="1.2" />
+        </svg>
+      );
+
+    case 'edificio':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="skyWarm" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#dfeadc" />
+              <stop offset="100%" stopColor="#f3e6ca" />
+            </linearGradient>
+            <linearGradient id="stoneTower" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#d9c8aa" />
+              <stop offset="100%" stopColor="#9e8765" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#skyWarm)" />
+          {/* Ground & terrace */}
+          <path d="M0 146 Q120 134 240 144 L240 180 L0 180 Z" fill="#486e41" />
+          {/* Conservatory / Building facade */}
+          <rect x="44" y="54" width="152" height="96" rx="4" fill="url(#stoneTower)" stroke="#4c351d" strokeWidth="2.4" />
+          {/* Triangular pediment / greenhouse glass roof */}
+          <polygon points="34,56 120,18 206,56" fill="#82b8a8" stroke="#365c52" strokeWidth="2.4" />
+          <line x1="120" y1="18" x2="120" y2="56" stroke="#edf7f4" strokeWidth="1.6" />
+          <line x1="78" y1="38" x2="78" y2="56" stroke="#edf7f4" strokeWidth="1.4" />
+          <line x1="162" y1="38" x2="162" y2="56" stroke="#edf7f4" strokeWidth="1.4" />
+          {/* Arched windows & central door */}
+          <rect x="60" y="72" width="26" height="40" rx="13" fill="#b4dfd3" stroke="#42301a" strokeWidth="2" />
+          <rect x="154" y="72" width="26" height="40" rx="13" fill="#b4dfd3" stroke="#42301a" strokeWidth="2" />
+          <path d="M102 150 L102 92 C102 78, 138 78, 138 92 L138 150 Z" fill="#684323" stroke="#3b2410" strokeWidth="2" />
+          {/* Hanging ivy */}
+          <path d="M44 62 Q58 76 50 96 M196 62 Q182 78 190 98" stroke="#3c6e37" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'silicone':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <radialGradient id="siliconeAura" cx="50%" cy="46%" r="54%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+              <stop offset="55%" stopColor="#bceee6" stopOpacity="0.55" />
+              <stop offset="100%" stopColor="#65b8ab" stopOpacity="0.25" />
+            </radialGradient>
+          </defs>
+          <rect width="240" height="180" fill="#e5f1ec" />
+          <path d="M0 144 Q120 132 240 144 L240 180 L0 180 Z" fill="#4f3722" />
+          {/* Sealed plant glow */}
+          <circle cx="120" cy="90" r="64" fill="url(#siliconeAura)" stroke="#4d998d" strokeWidth="2" />
+          {/* Protected sprout/bulb */}
+          <path d="M104 146 C104 128, 112 118, 120 118 C128 118, 136 128, 136 146 Z" fill="#e2ac43" stroke="#4a3014" strokeWidth="1.8" />
+          <path d="M120 120 L120 74" stroke="#3c6e37" strokeWidth="4.5" strokeLinecap="round" />
+          <path d="M120 96 C98 90, 88 74, 86 62 C102 64, 114 78, 120 96 Z" fill="#73b357" stroke="#2c4e24" strokeWidth="1.5" />
+          <path d="M120 88 C142 80, 152 66, 154 54 C138 58, 126 70, 120 88 Z" fill="#73b357" stroke="#2c4e24" strokeWidth="1.5" />
+          {/* Translucent silicone bead / shield rim */}
+          <path d="M74 144 C70 80, 92 40, 120 40 C148 40, 170 80, 166 144" fill="none" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" opacity="0.85" />
+          <path d="M74 144 C70 80, 92 40, 120 40 C148 40, 170 80, 166 144" fill="none" stroke="#3c8a7e" strokeWidth="2" strokeLinecap="round" />
+          {/* Shine droplets */}
+          <ellipse cx="96" cy="56" rx="10" ry="4.5" transform="rotate(-28 96 56)" fill="#ffffff" />
+          <circle cx="152" cy="116" r="4" fill="#ffffff" opacity="0.9" />
+        </svg>
+      );
+
+    case 'teorema_dasti':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="teoremaBg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#1b2c2e" />
+              <stop offset="45%" stopColor="#2c243d" />
+              <stop offset="100%" stopColor="#17241a" />
+            </linearGradient>
+            <radialGradient id="teoremaPrism" cx="50%" cy="48%" r="52%">
+              <stop offset="0%" stopColor="#fff9d6" stopOpacity="0.95" />
+              <stop offset="38%" stopColor="#84f5e4" stopOpacity="0.45" />
+              <stop offset="70%" stopColor="#d49eff" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#1b2c2e" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="teoremaGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fff3b0" />
+              <stop offset="45%" stopColor="#9af7e6" />
+              <stop offset="100%" stopColor="#f5c252" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#teoremaBg)" />
+          <circle cx="120" cy="90" r="82" fill="url(#teoremaPrism)" />
+          {/* Prismatic theorem geometry */}
+          <circle cx="120" cy="90" r="56" fill="none" stroke="url(#teoremaGold)" strokeWidth="1.6" strokeDasharray="5 4" opacity="0.85" />
+          <circle cx="120" cy="90" r="40" fill="none" stroke="#a6fff1" strokeWidth="1.2" opacity="0.65" />
+          <polygon points="120,24 180,128 60,128" fill="none" stroke="url(#teoremaGold)" strokeWidth="2.2" />
+          <polygon points="120,152 174,58 66,58" fill="none" stroke="#d8b4ff" strokeWidth="1.4" opacity="0.7" />
+          {/* Faceted holographic lily crown in center */}
+          <path d="M120 132 L120 84" stroke="#8ff2b3" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M120 92 C96 84, 88 54, 108 42 C116 58, 120 76, 120 92 Z" fill="#b8fff4" stroke="#f7dca1" strokeWidth="1.5" />
+          <path d="M120 92 C144 84, 152 54, 132 42 C124 58, 120 76, 120 92 Z" fill="#f3d6ff" stroke="#f7dca1" strokeWidth="1.5" />
+          <path d="M120 88 C108 64, 114 38, 120 30 C126 38, 132 64, 120 88 Z" fill="#fff9d6" stroke="#f5c252" strokeWidth="1.8" />
+          {/* Orbiting theorem stars */}
+          <circle cx="60" cy="48" r="3" fill="#fff4b8" />
+          <circle cx="184" cy="46" r="2.8" fill="#8df7ea" />
+          <circle cx="48" cy="128" r="2.4" fill="#d9a6ff" />
+          <circle cx="192" cy="130" r="3" fill="#ffd973" />
+        </svg>
+      );
+
+    case 'raggio':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="raySky" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fdf1c7" />
+              <stop offset="55%" stopColor="#f2d28b" />
+              <stop offset="100%" stopColor="#b87634" />
+            </linearGradient>
+            <linearGradient id="sunBeam" x1="15%" y1="0%" x2="80%" y2="100%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
+              <stop offset="50%" stopColor="#ffe57f" stopOpacity="0.82" />
+              <stop offset="100%" stopColor="#ff9436" stopOpacity="0.45" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#raySky)" />
+          <path d="M0 144 Q120 132 240 144 L240 180 L0 180 Z" fill="#4f3319" />
+          {/* Sun prism orb */}
+          <circle cx="52" cy="34" r="24" fill="#fff7cc" stroke="#e09a2b" strokeWidth="2.5" />
+          <circle cx="52" cy="34" r="14" fill="#ffffff" />
+          {/* Concentrated solar beam */}
+          <polygon points="48,34 80,22 184,136 122,148" fill="url(#sunBeam)" />
+          <line x1="60" y1="30" x2="154" y2="140" stroke="#ffffff" strokeWidth="3.5" opacity="0.85" />
+          {/* Scorched stem impact */}
+          <ellipse cx="152" cy="142" rx="28" ry="8" fill="#ffb142" opacity="0.7" />
+          <path d="M152 142 C142 126, 146 112, 154 102 C160 112, 162 126, 152 142 Z" fill="#e56c24" stroke="#6b270b" strokeWidth="1.6" />
+          {/* Glowing embers */}
+          <circle cx="122" cy="112" r="3" fill="#fff5b8" />
+          <circle cx="176" cy="110" r="3.5" fill="#ffd15c" />
+          <circle cx="188" cy="128" r="2.5" fill="#ff8f36" />
+        </svg>
+      );
+
+    case 'crosta':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="crustBg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#efe0c2" />
+              <stop offset="100%" stopColor="#d1b588" />
+            </linearGradient>
+            <linearGradient id="terracotta" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#c97e49" />
+              <stop offset="55%" stopColor="#9c5527" />
+              <stop offset="100%" stopColor="#633214" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#crustBg)" />
+          <path d="M0 144 Q120 132 240 144 L240 180 L0 180 Z" fill="#4f3620" />
+          {/* Armored mineral crust dome */}
+          <path d="M62 144 C58 92, 82 54, 120 50 C158 54, 182 92, 178 144 Z" fill="url(#terracotta)" stroke="#3d1e0b" strokeWidth="2.8" />
+          {/* Plate seams */}
+          <path d="M74 108 Q120 96 166 108" fill="none" stroke="#f0c892" strokeWidth="2" opacity="0.6" />
+          <path d="M120 50 L114 98 L126 144" fill="none" stroke="#3d1e0b" strokeWidth="2" />
+          {/* Sprout emerging freely through top opening */}
+          <path d="M120 74 L120 34" stroke="#3e7538" strokeWidth="5" strokeLinecap="round" />
+          <path d="M120 52 C98 46, 86 32, 84 20 C102 22, 114 36, 120 52 Z" fill="#7ec25d" stroke="#254720" strokeWidth="1.6" />
+          <path d="M120 46 C142 38, 154 24, 156 14 C138 18, 126 30, 120 46 Z" fill="#7ec25d" stroke="#254720" strokeWidth="1.6" />
+          {/* Pebble rivets */}
+          <circle cx="88" cy="126" r="4" fill="#d99a62" stroke="#47240d" strokeWidth="1.2" />
+          <circle cx="152" cy="124" r="4" fill="#d99a62" stroke="#47240d" strokeWidth="1.2" />
+        </svg>
+      );
+
+    case 'plug':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="plugBg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#e4eedc" />
+              <stop offset="100%" stopColor="#c7d9b8" />
+            </linearGradient>
+            <linearGradient id="brassPlug" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#f5d27a" />
+              <stop offset="55%" stopColor="#c98e32" />
+              <stop offset="100%" stopColor="#7a5014" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#plugBg)" />
+          <path d="M0 144 Q120 134 240 144 L240 180 L0 180 Z" fill="#415e38" />
+          {/* Brass socket base */}
+          <rect x="86" y="114" width="68" height="32" rx="8" fill="url(#brassPlug)" stroke="#3d270a" strokeWidth="2.4" />
+          <circle cx="120" cy="130" r="6" fill="#fff0b3" />
+          {/* Botanical plug prongs & peat core */}
+          <rect x="104" y="90" width="8" height="26" rx="3" fill="#e8c36b" stroke="#3d270a" strokeWidth="1.8" />
+          <rect x="128" y="90" width="8" height="26" rx="3" fill="#e8c36b" stroke="#3d270a" strokeWidth="1.8" />
+          <path d="M90 66 L150 66 L142 92 L98 92 Z" fill="#593a20" stroke="#2c1b0c" strokeWidth="2.2" />
+          {/* Vibrant sprout on top of the peat plug */}
+          <path d="M120 66 L120 34" stroke="#376e33" strokeWidth="4.5" strokeLinecap="round" />
+          <path d="M120 50 C98 44, 88 30, 86 20 C102 22, 114 34, 120 50 Z" fill="#7fc25f" stroke="#22421e" strokeWidth="1.6" />
+          <path d="M120 44 C142 36, 152 24, 154 14 C138 18, 126 30, 120 44 Z" fill="#7fc25f" stroke="#22421e" strokeWidth="1.6" />
+          {/* Energy pulse arcs */}
+          <path d="M62 126 Q74 114 82 126" fill="none" stroke="#e6a832" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M158 126 Q166 114 178 126" fill="none" stroke="#e6a832" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'seme_eterno':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="mythicSky" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#0f2219" />
+              <stop offset="50%" stopColor="#193827" />
+              <stop offset="100%" stopColor="#2a1d0b" />
+            </linearGradient>
+            <radialGradient id="mythicCore" cx="50%" cy="48%" r="55%">
+              <stop offset="0%" stopColor="#fffbe0" stopOpacity="0.98" />
+              <stop offset="28%" stopColor="#ffd764" stopOpacity="0.6" />
+              <stop offset="58%" stopColor="#5deaa5" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#0f2219" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="amberSeed" x1="25%" y1="0%" x2="75%" y2="100%">
+              <stop offset="0%" stopColor="#fff3b0" />
+              <stop offset="45%" stopColor="#f2aa2c" />
+              <stop offset="100%" stopColor="#8c4c0c" />
+            </linearGradient>
+            <linearGradient id="eternalPetal" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="65%" stopColor="#ffe794" />
+              <stop offset="100%" stopColor="#7cf2b4" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#mythicSky)" />
+          <circle cx="120" cy="86" r="88" fill="url(#mythicCore)" />
+
+          {/* Imperial Sunburst Rays */}
+          <g opacity="0.32" stroke="#ffe17d" strokeWidth="1.4">
+            <line x1="120" y1="8" x2="120" y2="164" />
+            <line x1="42" y1="86" x2="198" y2="86" />
+            <line x1="65" y1="31" x2="175" y2="141" />
+            <line x1="175" y1="31" x2="65" y2="141" />
+          </g>
+
+          {/* Sacred Concentric Rings */}
+          <circle cx="120" cy="86" r="64" fill="none" stroke="#ffd257" strokeWidth="1.5" strokeDasharray="3 5" opacity="0.8" />
+          <circle cx="120" cy="86" r="48" fill="none" stroke="#6ef2b4" strokeWidth="1.2" opacity="0.7" />
+          <polygon points="120,18 178,86 120,154 62,86" fill="none" stroke="#ffe899" strokeWidth="1.3" opacity="0.6" />
+
+          {/* Fertile Golden Soil Mound */}
+          <path d="M0 152 Q120 134 240 152 L240 180 L0 180 Z" fill="#1d2f1f" />
+          <path d="M40 154 Q120 138 200 154" fill="none" stroke="#d9a63c" strokeWidth="1.8" opacity="0.7" />
+
+          {/* Radiant Golden Roots */}
+          <path d="M120 134 Q104 148 82 158" fill="none" stroke="#f5c249" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M120 134 Q136 148 158 158" fill="none" stroke="#f5c249" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M120 136 L120 164" fill="none" stroke="#ffe899" strokeWidth="2.2" strokeLinecap="round" />
+
+          {/* Primordial Amber Seed */}
+          <path
+            d="M120 82 C136 96, 142 118, 134 134 C126 142, 114 142, 106 134 C98 118, 104 96, 120 82 Z"
+            fill="url(#amberSeed)"
+            stroke="#fff3b5"
+            strokeWidth="1.8"
+          />
+          <path d="M120 86 L120 136" stroke="#fffbe0" strokeWidth="1.5" opacity="0.85" />
+
+          {/* Emerging Eternal Emerald-Gold Lily Crown */}
+          <path d="M120 86 C96 76, 86 52, 104 38 C114 54, 118 70, 120 86 Z" fill="url(#eternalPetal)" stroke="#c98e1e" strokeWidth="1.4" />
+          <path d="M120 86 C144 76, 154 52, 136 38 C126 54, 122 70, 120 86 Z" fill="url(#eternalPetal)" stroke="#c98e1e" strokeWidth="1.4" />
+          <path d="M120 84 C108 58, 112 32, 120 22 C128 32, 132 58, 120 84 Z" fill="#fffdf0" stroke="#e6a92e" strokeWidth="1.6" />
+
+          {/* Crown Halo */}
+          <path d="M98 28 L106 18 L120 24 L134 18 L142 28" fill="none" stroke="#ffe169" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* Orbiting Mythic Sparkles */}
+          <circle cx="56" cy="52" r="3.2" fill="#fff4b8" />
+          <circle cx="184" cy="52" r="3.2" fill="#6ef2b4" />
+          <circle cx="48" cy="116" r="2.6" fill="#ffd257" />
+          <circle cx="192" cy="116" r="2.6" fill="#fff3b0" />
+          <circle cx="120" cy="12" r="2.8" fill="#ffffff" />
+        </svg>
+      );
+
     default:
       return null;
   }

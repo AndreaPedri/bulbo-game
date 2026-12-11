@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Play, ShoppingBag, User, Users } from 'lucide-react';
-import { getNameColorHex, type PlayerCosmetics } from '../data/shop';
+import { Crown, Lock, LogIn, Play, ShoppingBag, User, Users } from 'lucide-react';
+import { getNameColorHex, getTitleLabel, type PlayerCosmetics } from '../data/shop';
 import { soundFX } from '../utils/sound';
 import { CardArtwork } from './CardArtwork';
 import { CoinIcon, ProfileAvatar, TableCompanion } from './ProfileCosmetics';
@@ -11,12 +11,20 @@ interface StartSceneProps {
   playerName: string;
   bio: string;
   equipped: PlayerCosmetics;
+  isLoggedIn: boolean;
   onlineCount: number;
+  socialUnreadCount: number;
+  bulboPassLevel: number;
+  bulboPassUnlocked: boolean;
+  passUnclaimedCount: number;
   notice: string | null;
   onPlaySolo: () => void;
   onOpenMultiplayer: () => void;
+  onOpenSocial: () => void;
   onOpenShop: () => void;
+  onOpenBulboPass: () => void;
   onOpenProfile: () => void;
+  onOpenAccounts: () => void;
   onOpenRules: () => void;
   onOpenGallery: () => void;
 }
@@ -27,7 +35,7 @@ const DIALOGUE_LINES: Array<{ speaker: 'mario' | 'dasti'; text: string }> = [
   { speaker: 'mario', text: 'E se arriva Cadei?' },
   { speaker: 'dasti', text: 'Pronti con La Placca!' },
   { speaker: 'mario', text: 'Voglio il pettirosso in serra!' },
-  { speaker: 'dasti', text: 'Porta fortuna a tutto il giardino.' },
+  { speaker: 'dasti', text: 'Bastano 20 punti per la Sintonia.' },
 ];
 
 const POLLEN_MOTES = [
@@ -53,12 +61,20 @@ export const StartScene: React.FC<StartSceneProps> = ({
   playerName,
   bio,
   equipped,
+  isLoggedIn,
   onlineCount,
+  socialUnreadCount,
+  bulboPassLevel,
+  bulboPassUnlocked,
+  passUnclaimedCount,
   notice,
   onPlaySolo,
   onOpenMultiplayer,
+  onOpenSocial,
   onOpenShop,
+  onOpenBulboPass,
   onOpenProfile,
+  onOpenAccounts,
   onOpenRules,
   onOpenGallery,
 }) => {
@@ -81,55 +97,98 @@ export const StartScene: React.FC<StartSceneProps> = ({
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden flex flex-col items-center justify-center p-6 bg-[radial-gradient(circle_at_50%_32%,#2b4430_0%,#162219_68%,#0c140f_100%)] text-[#f6efe0]">
-      {/* BARRA SUPERIORE: PROFILO + BIO & MONETE */}
-      <div className="absolute top-0 inset-x-0 z-20 max-w-6xl mx-auto px-4 sm:px-8 py-4 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-[#18241b]/88 border border-[#b89b6c]/35 hover:border-[#e6b34d]/80 transition-colors cursor-pointer min-w-0"
-            title="Apri profilo, bio e cosmetici"
-          >
-            <ProfileAvatar
-              avatarId={equipped.avatarId}
-              frameId={equipped.frameId}
-              size="sm"
-            />
-            <div className="min-w-0 text-left">
-              <div
-                className="font-display font-bold text-sm truncate max-w-[140px] sm:max-w-[200px]"
-                style={{ color: getNameColorHex(equipped.nameColorId) }}
+    <div className="relative min-h-screen overflow-hidden flex flex-col items-center justify-center p-4 sm:p-6 bg-[radial-gradient(circle_at_50%_32%,#2b4430_0%,#162219_68%,#0c140f_100%)] text-[#f6efe0]">
+      {/* BARRA SUPERIORE: ACCEDI / PROFILO + AMICI + MONETE */}
+      <div className="absolute top-0 inset-x-0 z-20 max-w-6xl mx-auto px-2.5 sm:px-8 py-2.5 sm:py-4 flex items-center justify-between gap-1.5 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          {!isLoggedIn ? (
+            <motion.button
+              type="button"
+              onClick={onOpenAccounts}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 min-h-[42px] sm:min-h-[44px] rounded-xl bg-gradient-to-r from-[#d99b26] to-[#ebb142] text-[#1c1309] border border-[#ffe599] font-display font-bold text-xs sm:text-sm shadow-[0_6px_18px_rgba(217,155,38,0.34)] hover:brightness-105 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <LogIn className="w-4 h-4 shrink-0" />
+              <span>Accedi / Registrati</span>
+            </motion.button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 min-h-[42px] sm:min-h-[44px] rounded-xl bg-[#18241b]/90 border border-[#b89b6c]/40 hover:border-[#e6b34d]/80 transition-colors cursor-pointer min-w-0"
+                title="Profilo e cosmetici"
               >
-                {playerName.trim() || 'Giardiniere'}
-              </div>
-              {bio ? (
-                <div className="hidden sm:block text-[11px] text-[#b4c7ad] truncate max-w-[210px]">
-                  {bio}
+                <ProfileAvatar
+                  avatarId={equipped.avatarId}
+                  frameId={equipped.frameId}
+                  size="sm"
+                />
+                <div className="min-w-0 text-left">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="font-display font-bold text-xs sm:text-sm truncate max-w-[92px] sm:max-w-[180px]"
+                      style={{ color: getNameColorHex(equipped.nameColorId) }}
+                    >
+                      {playerName.trim() || 'Giardiniere'}
+                    </span>
+                    <span className="hidden md:inline-block px-1.5 py-0.5 rounded bg-[#2c2112] border border-[#b8893f]/45 text-[#f7d88b] text-[10px] font-semibold">
+                      {getTitleLabel(equipped.titleId)}
+                    </span>
+                  </div>
+                  {bio && (
+                    <div className="hidden sm:block text-[11px] text-[#b4c7ad] truncate max-w-[200px]">
+                      {bio}
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div className="hidden sm:flex items-center gap-1 text-[11px] text-[#94aa8d]">
-                  <User className="w-3 h-3" />
-                  <span>Modifica profilo e bio</span>
-                </div>
-              )}
-            </div>
-          </button>
-          {equipped.tableItemId !== 'none' && (
-            <div className="hidden sm:block">
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenAccounts}
+                aria-label="Gestisci account"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[42px] sm:min-h-[44px] rounded-xl bg-[#1a281e]/90 border border-[#b89b6c]/35 hover:border-[#e6b34d]/80 text-[#f3e3bf] text-xs font-display font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <User className="w-4 h-4 text-[#e6b34d]" />
+                <span className="hidden sm:inline">Account</span>
+              </button>
+            </>
+          )}
+          {isLoggedIn && equipped.tableItemId !== 'none' && (
+            <div className="hidden md:block">
               <TableCompanion itemId={equipped.tableItemId} compact />
             </div>
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenShop}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#241a10]/90 border border-[#b8893f]/55 hover:border-[#f0c050] text-[#ffe08a] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-md"
-        >
-          <CoinIcon className="w-4 h-4" />
-          <span className="font-mono-num text-sm font-bold">{coins}</span>
-        </button>
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <motion.button
+            type="button"
+            onClick={onOpenSocial}
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.96 }}
+            className="relative inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 min-h-[42px] sm:min-h-[44px] rounded-xl bg-[#1a2b1e]/92 border border-[#78a363]/55 hover:border-[#a2de8a] text-[#e9f5e6] text-xs font-display font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-md"
+          >
+            <Users className="w-4 h-4 text-[#8cd173]" />
+            <span>Amici</span>
+            {socialUnreadCount > 0 && (
+              <span className="px-1.5 rounded-full bg-[#d94436] text-white text-[10px] font-mono-num font-bold shadow-sm">
+                {socialUnreadCount}
+              </span>
+            )}
+          </motion.button>
+
+          <button
+            type="button"
+            onClick={onOpenShop}
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 min-h-[42px] sm:min-h-[44px] rounded-xl bg-[#241a10]/90 border border-[#b8893f]/55 hover:border-[#f0c050] text-[#ffe08a] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-md"
+          >
+            <CoinIcon className="w-4 h-4" />
+            <span className="font-mono-num text-xs sm:text-sm font-bold">{coins}</span>
+          </button>
+        </div>
       </div>
 
       {/* Archi serra minimal & fasci di luce animati */}
@@ -273,7 +332,7 @@ export const StartScene: React.FC<StartSceneProps> = ({
       />
 
       {/* PERSONAGGI 2D ANIMATI AI LATI: MARIO (SINISTRA) & DASTI (DESTRA) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 max-w-6xl mx-auto h-[340px] sm:h-[420px] flex items-end justify-between px-3 sm:px-10 opacity-95">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 max-w-6xl mx-auto h-[175px] sm:h-[420px] flex items-end justify-between px-1.5 sm:px-10 opacity-85 sm:opacity-95">
         {/* MARIO */}
         <div className="relative flex flex-col items-start pointer-events-auto">
           <AnimatePresence mode="wait">
@@ -284,9 +343,9 @@ export const StartScene: React.FC<StartSceneProps> = ({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.94 }}
                 transition={{ duration: 0.25 }}
-                className="mb-3 ml-2 sm:ml-6 max-w-[210px] sm:max-w-[240px] rounded-2xl rounded-bl-sm bg-[#faf2e0]/95 text-[#2b1e12] px-3.5 py-2.5 text-xs sm:text-[13px] leading-snug shadow-lg border border-[#b88b4a]/60 pointer-events-none"
+                className="hidden sm:block mb-3 ml-6 max-w-[235px] rounded-2xl rounded-bl-sm bg-[#faf2e0]/95 text-[#2b1e12] px-3 py-2 text-[13px] leading-snug shadow-lg border border-[#b88b4a]/60 pointer-events-none"
               >
-                <span className="font-display font-bold text-[#7a4b14] block text-[11px] mb-0.5">
+                <span className="font-display font-bold text-[#7a4b14] block text-[10.5px] mb-0.5">
                   Mario
                 </span>
                 {currentLine.text}
@@ -299,7 +358,7 @@ export const StartScene: React.FC<StartSceneProps> = ({
             onClick={() => handleCharacterTap('mario')}
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.98 }}
-            className="w-[140px] sm:w-[205px] h-auto cursor-pointer"
+            className="w-[82px] sm:w-[205px] h-auto cursor-pointer"
             animate={{ y: [0, -4, 0] }}
             transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
             aria-label="Mario animato"
@@ -373,9 +432,9 @@ export const StartScene: React.FC<StartSceneProps> = ({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.94 }}
                 transition={{ duration: 0.25 }}
-                className="mb-3 mr-2 sm:mr-6 max-w-[210px] sm:max-w-[240px] rounded-2xl rounded-br-sm bg-[#faf2e0]/95 text-[#2b1e12] px-3.5 py-2.5 text-xs sm:text-[13px] leading-snug shadow-lg border border-[#b88b4a]/60 pointer-events-none"
+                className="hidden sm:block mb-3 mr-6 max-w-[235px] rounded-2xl rounded-br-sm bg-[#faf2e0]/95 text-[#2b1e12] px-3 py-2 text-[13px] leading-snug shadow-lg border border-[#b88b4a]/60 pointer-events-none"
               >
-                <span className="font-display font-bold text-[#7a4b14] block text-[11px] mb-0.5">
+                <span className="font-display font-bold text-[#7a4b14] block text-[10.5px] mb-0.5">
                   Dasti
                 </span>
                 {currentLine.text}
@@ -388,7 +447,7 @@ export const StartScene: React.FC<StartSceneProps> = ({
             onClick={() => handleCharacterTap('dasti')}
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.98 }}
-            className="w-[144px] sm:w-[210px] h-auto cursor-pointer"
+            className="w-[84px] sm:w-[210px] h-auto cursor-pointer"
             animate={{ y: [0, -3.5, 0] }}
             transition={{ duration: 4.1, delay: 0.4, repeat: Infinity, ease: 'easeInOut' }}
             aria-label="Dasti animato"
@@ -461,10 +520,10 @@ export const StartScene: React.FC<StartSceneProps> = ({
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 flex flex-col items-center text-center max-w-lg w-full gap-6 mb-24 sm:mb-12"
+        className="relative z-10 flex flex-col items-center text-center max-w-lg w-full gap-3.5 sm:gap-6 mt-14 sm:mt-0 mb-20 sm:mb-12"
       >
         {/* Ventaglio 3 carte rappresentative del ciclo */}
-        <div className="relative flex items-center justify-center h-36 w-64">
+        <div className="relative flex items-center justify-center h-28 sm:h-36 w-56 sm:w-64 scale-[0.86] sm:scale-100">
           <motion.div
             animate={{ y: [0, -4, 0], rotate: [-11, -9, -11] }}
             transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
@@ -497,23 +556,23 @@ export const StartScene: React.FC<StartSceneProps> = ({
           </motion.div>
         </div>
 
-        <div className="space-y-1">
-          <h1 className="font-display font-bold text-4xl sm:text-6xl text-[#ffe39c] tracking-wide text-balance drop-shadow-sm">
+        <div className="space-y-0.5 sm:space-y-1">
+          <h1 className="font-display font-bold text-3xl sm:text-6xl text-[#ffe39c] tracking-wide text-balance drop-shadow-sm">
             Gioco dei Bulbi
           </h1>
-          <p className="font-display font-semibold text-lg sm:text-xl text-[#d6e2cf]">
+          <p className="font-display font-semibold text-sm sm:text-xl text-[#d6e2cf]">
             Sintonia e Terra
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3 w-full">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2 sm:gap-3 w-full max-w-sm sm:max-w-lg">
           <motion.button
             type="button"
             onClick={onPlaySolo}
             whileHover={{ scale: 1.05, y: -3 }}
             whileTap={{ scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-            className="relative overflow-hidden w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-11 py-4 rounded-2xl bg-[#d99b26] text-[#1c1309] font-display font-bold text-xl tracking-wide hover:bg-[#ebb142] shadow-[0_12px_30px_rgba(217,155,38,0.38)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffe08a] whitespace-nowrap shrink-0"
+            className="col-span-2 relative overflow-hidden w-full sm:w-auto min-h-[50px] inline-flex items-center justify-center gap-2.5 px-8 sm:px-10 py-3 rounded-2xl bg-[#d99b26] text-[#1c1309] font-display font-bold text-xl tracking-wide hover:bg-[#ebb142] shadow-[0_12px_30px_rgba(217,155,38,0.38)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffe08a] whitespace-nowrap shrink-0"
           >
             <motion.span
               aria-hidden="true"
@@ -522,7 +581,7 @@ export const StartScene: React.FC<StartSceneProps> = ({
               className="pointer-events-none absolute inset-y-0 w-14 bg-gradient-to-r from-transparent via-white/35 to-transparent skew-x-[-20deg]"
             />
             <Play className="w-6 h-6 fill-current" />
-            Play
+            Gioca
           </motion.button>
 
           <motion.button
@@ -531,9 +590,9 @@ export const StartScene: React.FC<StartSceneProps> = ({
             whileHover={{ scale: 1.04, y: -2 }}
             whileTap={{ scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 400, damping: 24 }}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-4 rounded-2xl bg-[#24422c]/95 text-[#f5ecd9] border-2 border-[#78a363]/75 font-display font-bold text-base hover:bg-[#2f5539] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffe08a] whitespace-nowrap shrink-0"
+            className="min-h-[46px] sm:min-h-[48px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-3 rounded-2xl bg-[#24422c]/95 text-[#f5ecd9] border-2 border-[#78a363]/75 font-display font-bold text-xs sm:text-base hover:bg-[#2f5539] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffe08a] whitespace-nowrap shrink-0"
           >
-            <Users className="w-5 h-5" />
+            <Users className="w-4 h-4 sm:w-5 sm:h-5" />
             <span>Giocatori{onlineCount > 0 ? ` (${onlineCount})` : ''}</span>
           </motion.button>
 
@@ -543,10 +602,37 @@ export const StartScene: React.FC<StartSceneProps> = ({
             whileHover={{ scale: 1.04, y: -2 }}
             whileTap={{ scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 400, damping: 24 }}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-4 rounded-2xl bg-[#342313]/95 text-[#f7dca1] border-2 border-[#b8893f]/70 font-display font-bold text-base hover:bg-[#46301b] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffe08a] whitespace-nowrap shrink-0"
+            className="min-h-[46px] sm:min-h-[48px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-3 rounded-2xl bg-[#342313]/95 text-[#f7dca1] border-2 border-[#b8893f]/70 font-display font-bold text-xs sm:text-base hover:bg-[#46301b] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffe08a] whitespace-nowrap shrink-0"
           >
-            <ShoppingBag className="w-5 h-5" />
-            <span>Shop</span>
+            <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span>Bottega</span>
+          </motion.button>
+
+          <motion.button
+            type="button"
+            onClick={onOpenBulboPass}
+            whileHover={{ scale: 1.04, y: -2 }}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+            className={`col-span-2 sm:w-auto relative min-h-[46px] sm:min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border-2 font-display font-bold text-sm sm:text-base cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffe08a] whitespace-nowrap shrink-0 transition-colors ${
+              bulboPassUnlocked
+                ? 'bg-gradient-to-r from-[#2c4b2f] via-[#375c3a] to-[#4f421a] text-[#fff0c4] border-[#e8bc55] shadow-[0_8px_22px_rgba(232,188,85,0.22)] hover:brightness-110'
+                : 'bg-[#222a23]/95 text-[#d9e4d5] border-[#8b9e84]/60 hover:border-[#e6b34d]/80 hover:text-[#ffe49e]'
+            }`}
+          >
+            <Crown className={`w-5 h-5 ${bulboPassUnlocked ? 'text-[#ffd76b]' : 'text-[#c9b37c]'}`} />
+            <span>Bulbo Pass</span>
+            <span className="px-1.5 py-0.5 rounded-md bg-black/30 font-mono-num text-xs text-[#ffe39c]">
+              Lv.{bulboPassLevel}/30
+            </span>
+            {!bulboPassUnlocked && (
+              <Lock className="w-3.5 h-3.5 text-[#a4b29f]" />
+            )}
+            {passUnclaimedCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-[#3eb563] text-[#09180d] text-[10px] font-mono-num font-extrabold">
+                {passUnclaimedCount}
+              </span>
+            )}
           </motion.button>
         </div>
 
@@ -560,23 +646,16 @@ export const StartScene: React.FC<StartSceneProps> = ({
           <button
             type="button"
             onClick={onOpenRules}
-            className="hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors cursor-pointer"
+            className="min-h-[44px] px-2 hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors cursor-pointer"
           >
             Regole
           </button>
           <button
             type="button"
             onClick={onOpenGallery}
-            className="hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors cursor-pointer"
+            className="min-h-[44px] px-2 hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors cursor-pointer"
           >
             Carte
-          </button>
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors cursor-pointer"
-          >
-            Profilo
           </button>
         </div>
       </motion.div>

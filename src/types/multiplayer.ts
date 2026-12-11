@@ -1,5 +1,5 @@
-import type { PlayerCosmetics } from '../data/shop.ts';
-import type { GameState } from './game.ts';
+import type { PlayerCosmetics, ShopCategory } from '../data/shop.ts';
+import type { GameState, StructureTargetKind } from './game.ts';
 
 export interface OnlinePlayer {
   id: string;
@@ -40,12 +40,25 @@ export type ClientWsMessage =
   | { type: 'challenge:send'; toId: string }
   | { type: 'challenge:cancel'; challengeId: string }
   | { type: 'challenge:respond'; challengeId: string; accept: boolean }
+  | { type: 'social:friend_request'; toId?: string; toName?: string }
+  | { type: 'social:friend_respond'; toName: string; accept: boolean }
+  | { type: 'social:chat'; toName: string; text: string }
+  | {
+      type: 'social:gift';
+      toName: string;
+      giftType: 'item' | 'coins';
+      itemCategory?: ShopCategory;
+      itemId?: string;
+      coinsAmount?: number;
+      message: string;
+    }
   | { type: 'match:leave' }
   | { type: 'mp:draw' }
   | { type: 'mp:end_turn' }
   | { type: 'mp:discard'; cardUid: string }
   | { type: 'mp:play_card'; cardUid: string }
   | { type: 'mp:target_plant'; plantId: string }
+  | { type: 'mp:target_structure'; structureKind: StructureTargetKind }
   | { type: 'mp:cancel_pending' }
   | { type: 'mp:schiuma_draw'; handCardUid: string }
   | { type: 'mp:schiuma_target_mode'; handCardUid: string }
@@ -68,6 +81,24 @@ export type ServerWsMessage =
   | { type: 'challenge:incoming'; challenge: IncomingChallenge }
   | { type: 'challenge:cancelled'; challengeId: string; reason?: string }
   | { type: 'challenge:declined'; challengeId: string; byName: string }
+  | {
+      type: 'social:friend_request';
+      fromId: string;
+      fromName: string;
+      fromProfile?: PlayerCosmetics;
+    }
+  | { type: 'social:friend_responded'; fromName: string; accept: boolean }
+  | { type: 'social:chat'; fromName: string; text: string; sentAt: number }
+  | {
+      type: 'social:gift';
+      fromName: string;
+      giftType: 'item' | 'coins';
+      itemCategory?: ShopCategory;
+      itemId?: string;
+      coinsAmount?: number;
+      message: string;
+      createdAt: number;
+    }
   | { type: 'match:started'; match: MultiplayerMatchPayload }
   | { type: 'match:state'; match: MultiplayerMatchPayload }
   | { type: 'match:opponent_left'; reason: string }

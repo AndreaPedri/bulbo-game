@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   BookOpen,
+  Crown,
   Droplets,
   Flower2,
   Home,
@@ -13,7 +14,12 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import { ALL_CARD_IDS, CARD_DEFINITIONS, TARGET_SYNERGY_POINTS } from '../data/cards';
+import {
+  ALL_CARD_IDS,
+  CARD_DEFINITIONS,
+  TARGET_SYNERGY_POINTS,
+  TOTAL_DECK_CARDS,
+} from '../data/cards';
 import type { MatchCoinRewardBreakdown } from '../data/shop';
 import {
   CardCategory,
@@ -117,85 +123,86 @@ export const RulesModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </button>
           </div>
 
-          <div className="p-5 overflow-y-auto botanical-scroll space-y-5 text-[#2c2015] text-[14.5px] leading-relaxed">
-            <section className="space-y-1.5">
+          <div className="p-4 sm:p-5 overflow-y-auto botanical-scroll space-y-4 text-[#2c2015] text-[14px] leading-relaxed">
+            <section className="space-y-1">
               <h3 className="font-display font-bold text-base text-[#5a3614]">
-                1. Obiettivo e Preparazione
+                1. Obiettivo e Semi d’Oro
               </h3>
               <p>
-                Il mazzo conta <strong>54 carte</strong>. Ogni giocatore inizia con{' '}
-                <strong>5 carte</strong> in mano. Vince chi raggiunge per primo{' '}
-                <strong>{TARGET_SYNERGY_POINTS} Punti Sintonia</strong> sul proprio giardino, oppure
-                chi totalizza il punteggio più alto quando il mazzo di pesca si esaurisce.
+                Il mazzo conta <strong>{TOTAL_DECK_CARDS} carte</strong>. Inizi con{' '}
+                <strong>5 carte</strong>. Vince chi arriva per primo a{' '}
+                <strong>{TARGET_SYNERGY_POINTS} Punti Sintonia</strong> (o chi ha più punti a mazzo
+                finito). Ogni giocata frutta Semi d’Oro; a fine partita ottieni{' '}
+                <strong>+200</strong> per la vittoria o <strong>-500</strong> per la sconfitta (mai
+                sotto 0).
               </p>
             </section>
 
-            <section className="space-y-1.5">
+            <section className="space-y-1">
               <h3 className="font-display font-bold text-base text-[#5a3614]">
-                2. Il Ciclo del Bulbo (dal basso verso l’alto)
+                2. Il Ciclo del Bulbo
               </h3>
               <ul className="list-disc pl-5 space-y-1">
                 <li>
-                  <strong>La Radice (+1 PT):</strong> si ancora sotto un Bulbo e lo protegge dagli
-                  effetti negativi avversari.
+                  <strong>La Radice (+1 PT):</strong> ancora e protegge un Bulbo.
                 </li>
                 <li>
-                  <strong>Il Bulbo (1 PT):</strong> è la base di ogni pianta. Necessario per far
-                  crescere Germogli e Gigli.
+                  <strong>Il Bulbo (1 PT):</strong> base di ogni pianta.
                 </li>
                 <li>
-                  <strong>Il Germoglio (+2 PT):</strong> cresce sopra un Bulbo libero (senza
-                  Membrana).
+                  <strong>Il Germoglio (+2 PT):</strong> cresce su un Bulbo libero.
                 </li>
                 <li>
-                  <strong>Il Giglio (5 PT totali):</strong> sboccia sopra un Germoglio, completa
-                  la pianta e fa pescare 1 carta extra.
+                  <strong>Il Giglio (5 PT totali):</strong> sboccia sul Germoglio e fa pescare 1
+                  carta.
                 </li>
               </ul>
             </section>
 
-            <section className="space-y-1.5">
+            <section className="space-y-1">
               <h3 className="font-display font-bold text-base text-[#5a3614]">
                 3. Flusso del Turno
               </h3>
               <ol className="list-decimal pl-5 space-y-1">
                 <li>
-                  <strong>Fase di Pesca:</strong> clicca sul mazzo per pescare 1 carta.
+                  <strong>Pesca:</strong> tocca il mazzo per pescare 1 carta.
                 </li>
                 <li>
-                  <strong>Fase Azione:</strong> puoi giocare fino a <strong>2 carte</strong> dalla
-                  mano (selezionando eventuali bersagli sul tavolo).
+                  <strong>Azione:</strong> gioca fino a <strong>2 carte</strong> dalla mano.
                 </li>
                 <li>
-                  <strong>Fase Scarto e Fine Turno:</strong> se superi le{' '}
-                  <strong>6 carte</strong> in mano, scarta quelle in eccesso, poi premi{' '}
+                  <strong>Fine Turno:</strong> scarta l’eccesso oltre 6 carte e premi{' '}
                   <strong>Termina Turno</strong>.
                 </li>
               </ol>
             </section>
 
-            <section className="space-y-1.5">
+            <section className="space-y-1">
               <h3 className="font-display font-bold text-base text-[#5a3614]">
-                4. Elementi, Ambiente e Personaggi
+                4. Difese, Ambiente e Strutture
               </h3>
               <ul className="list-disc pl-5 space-y-1">
                 <li>
-                  <strong>Il Piano Dastyano:</strong> resta al centro del tavolo (sostituendo un
-                  Piano precedente). Raddoppia i punti di tutti i Bulbi, ma vieta di giocare{' '}
-                  <em>La Schiuma</em>.
+                  <strong>Piano Dastyano / Edificio / Gradiente:</strong> il Piano raddoppia i
+                  Bulbi e vieta la Schiuma; <strong>L’Edificio (+3 PT)</strong> protegge da Schiuma
+                  e Membrana; <strong>Il Gradiente</strong> dà +1 PT per ogni stadio diverso
+                  presente in campo e fa pescare 1 carta.
                 </li>
                 <li>
-                  <strong>La Membrana e La Schiuma:</strong> La Membrana protegge una pianta ma ne
-                  blocca la crescita; La Schiuma può dissolvere una Membrana, scartare un Germoglio
-                  non protetto o farti pescare 2 carte.
+                  <strong>Membrana, Schiuma, Crosta, Raggio e Silicone:</strong> la Membrana blocca una
+                  pianta; la Schiuma rimuove Germogli/Membrane o fa pescare 2 carte;{' '}
+                  <strong>La Crosta (+2 PT)</strong> protegge lasciando crescere;{' '}
+                  <strong>Il Raggio (+1 PT)</strong> brucia piante non protette;{' '}
+                  <strong>Il Silicone (+2 PT)</strong> sigilla totalmente una tua pianta.
                 </li>
                 <li>
-                  <strong>Mario, Dasti e Cadei:</strong> offrono Punti Sintonia e abilità uniche
-                  (recupero dagli scarti, bonus +2 PT per ogni Giglio, furto di Germogli).
-                </li>
-                <li>
-                  <strong>La Placca e La Bilancia:</strong> La Placca protegge tutto il tuo Ciclo
-                  del Bulbo (+2 PT); La Bilancia pareggia le mani o scambia una pianta non fiorita.
+                  <strong>Placca, Cartongesso, Plug, Trapano e Carte Rare:</strong> Placca (+2
+                  PT) e Cartongesso (+2 PT) proteggono da furti; <strong>Il Plug (+2 PT)</strong> fa
+                  pescare 1 carta; <strong>Il Trapano</strong> abbatte strutture/difese non al Silicone.{' '}
+                  <strong>Il Teorema di Dasti</strong> (rarità olografica 1 su 40 pescate) ruba tutte
+                  le piante dal giardino avversario! <strong>Il Seme Eterno</strong> (rarità mitica
+                  1 su 100 pescate) genera subito un Giglio radicato (+6 PT), dà +3 PT bonus e fa
+                  pescare 2 carte.
                 </li>
               </ul>
             </section>
@@ -236,18 +243,18 @@ export const DeckGalleryModal: React.FC<{
         onClick={(e) => e.stopPropagation()}
       >
         <div className="parchment-surface rounded-[10px] border border-[#5e3d20] flex flex-col max-h-[calc(90vh-20px)] overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-[#e9d9b8] border-b border-[#c9b38c]">
-            <div className="flex items-center gap-2.5 text-[#2d1e10]">
-              <Library className="w-5 h-5 text-[#7a4b14]" />
-              <h2 className="font-display font-bold text-lg">
-                Erbario delle Carte (14 Tipi · 54 Carte Totali)
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 bg-[#e9d9b8] border-b border-[#c9b38c]">
+            <div className="flex items-center gap-2.5 text-[#2d1e10] min-w-0">
+              <Library className="w-5 h-5 text-[#7a4b14] shrink-0" />
+              <h2 className="font-display font-bold text-base sm:text-lg truncate">
+                Erbario ({ALL_CARD_IDS.length} Tipi · {TOTAL_DECK_CARDS} Carte)
               </h2>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Chiudi galleria"
-              className="w-9 h-9 rounded-lg bg-[#3a2614] text-[#f7dca1] flex items-center justify-center hover:bg-[#4e341c]"
+              className="w-11 h-11 rounded-lg bg-[#3a2614] text-[#f7dca1] flex items-center justify-center hover:bg-[#4e341c] shrink-0 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -281,7 +288,20 @@ export const DeckGalleryModal: React.FC<{
                   <GameCard cardId={id} variant="full" />
                 </div>
                 <span className="text-xs text-[#e5d5b5]">
-                  Copie nel mazzo: <strong className="font-mono-num">{CARD_DEFINITIONS[id].copiesInDeck}</strong>
+                  {id === 'seme_eterno' ? (
+                    <span className="text-[#ffe38a] font-bold">
+                      Mitica suprema · 1 su 100 pescate
+                    </span>
+                  ) : id === 'teorema_dasti' ? (
+                    <span className="text-[#a6fff1] font-semibold">
+                      Olografica rara · 1 su 40 pescate
+                    </span>
+                  ) : (
+                    <>
+                      Copie nel mazzo:{' '}
+                      <strong className="font-mono-num">{CARD_DEFINITIONS[id].copiesInDeck}</strong>
+                    </>
+                  )}
                 </span>
               </div>
             ))}
@@ -547,15 +567,15 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
       : 'Sintonia in Parità!';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="wood-frame rounded-[18px] p-3 max-w-xl w-full animate-card-enter">
-        <div className="parchment-surface rounded-[12px] border border-[#5e3d20] p-6 space-y-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/80 backdrop-blur-sm">
+      <div className="wood-frame rounded-[18px] p-2 sm:p-3 max-w-xl w-full max-h-[92dvh] flex flex-col animate-card-enter">
+        <div className="parchment-surface rounded-[12px] border border-[#5e3d20] p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto botanical-scroll">
           <div className="flex flex-col items-center text-center gap-2">
             <div className="w-12 h-12 rounded-full bg-[#3a2614] text-[#f7dca1] border-2 border-[#d99b26] flex items-center justify-center">
               <Trophy className="w-6 h-6" />
             </div>
-            <h2 className="font-display font-bold text-2xl text-[#2a1d12]">{headline}</h2>
-            <p className="text-sm text-[#4e3823] max-w-md">{winReason}</p>
+            <h2 className="font-display font-bold text-xl sm:text-2xl text-[#2a1d12]">{headline}</h2>
+            <p className="text-xs sm:text-sm text-[#4e3823] max-w-md">{winReason}</p>
             <div className="text-xs text-[#6d543a]">
               Partita conclusa al Turno {turnNumber}
             </div>
@@ -596,7 +616,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
                     <dd className="font-mono-num">{side.score.charactersPts} PT</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt>Placca Encomio</dt>
+                    <dt>Strutture &amp; Oggetti</dt>
                     <dd className="font-mono-num">{side.score.objectsPts} PT</dd>
                   </div>
                   <div className="flex justify-between">
@@ -609,25 +629,75 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
           </div>
 
           {coinReward && (
-            <div className="rounded-xl px-4 py-3 bg-[#f4e5c0] border border-[#c99b44] flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#3a2614]">
-                <CoinIcon className="w-5 h-5 shrink-0" />
-                <span className="font-display font-bold text-sm">
-                  +{coinReward.total} Monete guadagnate
+            <div className="rounded-xl px-4 py-3.5 bg-[#f4e5c0] border border-[#c99b44] space-y-2 animate-card-enter">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[#3a2614]">
+                  <CoinIcon className="w-5 h-5 shrink-0" />
+                  <span className="font-display font-bold text-sm">Bilancio Semi d’Oro</span>
+                </div>
+                <span
+                  className={`font-mono-num font-bold text-base ${
+                    coinReward.netMatchDelta >= 0 ? 'text-[#21592b]' : 'text-[#8c271c]'
+                  }`}
+                >
+                  {coinReward.netMatchDelta >= 0
+                    ? `+${coinReward.netMatchDelta}`
+                    : coinReward.netMatchDelta}{' '}
+                  Semi netti
                 </span>
               </div>
-              <div className="text-[11.5px] text-[#5e4425] font-mono-num">
-                Partita +{coinReward.base} · Punti +{coinReward.pointsBonus}
-                {coinReward.liliesBonus > 0 ? ` · Gigli +${coinReward.liliesBonus}` : ''}
+              <div className="grid grid-cols-3 gap-2 text-[11.5px] font-mono-num pt-1 border-t border-[#d4ba84]">
+                <div className="rounded-md bg-[#faf2dc] px-2.5 py-1.5 text-[#4e3823]">
+                  <div className="text-[10px] opacity-80">Giocate</div>
+                  <div className="font-bold text-[#2f633a]">+{coinReward.actionCoins}</div>
+                </div>
+                <div className="rounded-md bg-[#faf2dc] px-2.5 py-1.5 text-[#4e3823]">
+                  <div className="text-[10px] opacity-80">Esito Finale</div>
+                  <div
+                    className={`font-bold ${
+                      coinReward.outcomeDelta > 0
+                        ? 'text-[#21592b]'
+                        : coinReward.outcomeDelta < 0
+                        ? 'text-[#8c271c]'
+                        : 'text-[#5c4329]'
+                    }`}
+                  >
+                    {coinReward.outcomeDelta > 0
+                      ? `+${coinReward.outcomeDelta}`
+                      : coinReward.outcomeDelta}
+                  </div>
+                </div>
+                <div className="rounded-md bg-[#2a1d11] px-2.5 py-1.5 text-[#ffe08a]">
+                  <div className="text-[10px] text-[#d6be8a]">Saldo Attuale</div>
+                  <div className="font-bold">{coinReward.finalBalance}</div>
+                </div>
               </div>
+              {typeof coinReward.passXpGained === 'number' && coinReward.passXpGained > 0 && (
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#d4ba84] text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-display font-bold text-[#3a2614]">
+                    <Crown className="w-4 h-4 text-[#b37412]" />
+                    Bulbo Pass
+                    {typeof coinReward.newPassLevel === 'number' &&
+                      typeof coinReward.prevPassLevel === 'number' &&
+                      coinReward.newPassLevel > coinReward.prevPassLevel && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#2c4e34] text-[#b4f5a8] text-[10px]">
+                          Livello {coinReward.newPassLevel}!
+                        </span>
+                      )}
+                  </span>
+                  <span className="font-mono-num font-bold text-[#2d6238]">
+                    +{coinReward.passXpGained} PE
+                  </span>
+                </div>
+              )}
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <button
               type="button"
               onClick={onNewGame}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#2c4e34] text-[#faf5e6] border border-[#78a363] font-medium text-sm hover:bg-[#386242] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-[#2c4e34] text-[#faf5e6] border border-[#78a363] font-medium text-sm hover:bg-[#386242] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               {actionLabel}
@@ -636,7 +706,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
               <button
                 type="button"
                 onClick={onReturnMenu}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#e3d1ae] text-[#3a2614] border border-[#b8893f]/75 font-medium text-sm hover:bg-[#d5bf94] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-[#e3d1ae] text-[#3a2614] border border-[#b8893f]/75 font-medium text-sm hover:bg-[#d5bf94] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Home className="w-4 h-4" />
                 Menu
@@ -646,10 +716,10 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
               <button
                 type="button"
                 onClick={onOpenShop}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#523519] text-[#fbe3a6] border border-[#b8893f]/75 font-medium text-sm hover:bg-[#664220] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-[#523519] text-[#fbe3a6] border border-[#b8893f]/75 font-medium text-sm hover:bg-[#664220] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4 text-[#ffd773]" />
-                Vai allo Shop
+                Shop
               </button>
             )}
           </div>

@@ -1,20 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, ShoppingBag, User, X } from 'lucide-react';
+import { Check, User, X } from 'lucide-react';
 import {
   BIO_MAX_LENGTH,
   BIO_PRESETS,
   getNameColorHex,
   getTableItemName,
   SHOP_AVATARS,
+  SHOP_CARD_BACKS,
   SHOP_FRAMES,
   SHOP_NAME_COLORS,
   SHOP_TABLE_ITEMS,
+  SHOP_TABLE_THEMES,
+  SHOP_TITLES,
   type PlayerCosmetics,
   type ShopCategory,
 } from '../data/shop';
 import { soundFX } from '../utils/sound';
-import { CoinIcon, ProfileAvatar, TableCompanion } from './ProfileCosmetics';
+import { CardBack } from './GameCard';
+import {
+  CoinIcon,
+  ProfileAvatar,
+  TableCompanion,
+  TableThemeSwatch,
+  TitleBadge,
+} from './ProfileCosmetics';
 
 interface ProfileModalProps {
   playerName: string;
@@ -22,9 +32,10 @@ interface ProfileModalProps {
   coins: number;
   gamesPlayed: number;
   wins: number;
+  losses: number;
   equipped: PlayerCosmetics;
   isUnlocked: (category: ShopCategory, id: string) => boolean;
-  onRename: (name: string) => void;
+  onRename: (name: string) => { ok: boolean; error?: string } | void;
   onSaveBio: (bio: string) => void;
   onEquip: (category: ShopCategory, id: string) => void;
   onOpenShop: () => void;
@@ -37,6 +48,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   coins,
   gamesPlayed,
   wins,
+  losses,
   equipped,
   isUnlocked,
   onRename,
@@ -48,6 +60,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [draftName, setDraftName] = useState(playerName);
   const [draftBio, setDraftBio] = useState(bio);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
 
   useEffect(() => {
     setDraftName(playerName);
@@ -60,9 +73,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = draftName.trim();
-    if (cleanName.length >= 2) {
-      onRename(cleanName);
+    if (cleanName.length >= 2 && cleanName !== playerName) {
+      const res = onRename(cleanName);
+      if (res && 'ok' in res && !res.ok) {
+        soundFX.play('error');
+        setRenameError(res.error || 'Username non valido.');
+        return;
+      }
     }
+    setRenameError(null);
     onSaveBio(draftBio);
     soundFX.play('draw');
     setSavedNotice(true);
@@ -73,12 +92,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const ownedAvatars = SHOP_AVATARS.filter((a) => isUnlocked('avatar', a.id));
   const ownedColors = SHOP_NAME_COLORS.filter((c) => isUnlocked('nameColor', c.id));
   const ownedTableItems = SHOP_TABLE_ITEMS.filter((t) => isUnlocked('tableItem', t.id));
+  const ownedCardBacks = SHOP_CARD_BACKS.filter((b) => isUnlocked('cardBack', b.id));
+  const ownedTableThemes = SHOP_TABLE_THEMES.filter((t) => isUnlocked('tableTheme', t.id));
+  const ownedTitles = SHOP_TITLES.filter((t) => isUnlocked('title', t.id));
 
   const displayName = draftName.trim() || playerName.trim() || 'Giardiniere';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/78 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/78 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -86,37 +108,27 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 12 }}
         transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-        className="wood-frame rounded-[18px] p-2.5 max-w-xl w-full max-h-[90vh] flex flex-col"
+        className="wood-frame rounded-[18px] p-2 sm:p-2.5 max-w-2xl w-full max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="parchment-surface rounded-[12px] border border-[#5e3d20] flex flex-col max-h-[calc(90vh-20px)] overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-3.5 bg-[#e9d9b8] border-b border-[#c9b38c]">
-            <div className="flex items-center gap-2.5 text-[#2d1e10]">
+        <div className="parchment-surface rounded-[12px] border border-[#5e3d20] flex flex-col max-h-[calc(92vh-16px)] overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-[#e9d9b8] border-b border-[#c9b38c]">
+            <div className="flex items-center gap-2 text-[#2d1e10]">
               <User className="w-5 h-5 text-[#6d451c]" />
-              <h2 className="font-display font-bold text-lg">Profilo Giardiniere</h2>
+              <h2 className="font-display font-bold text-base sm:text-lg">Profilo</h2>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={onOpenShop}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2c4e34] text-[#faf5e6] text-xs font-semibold hover:bg-[#386242] transition-colors cursor-pointer"
-              >
-                <ShoppingBag className="w-3.5 h-3.5" />
-                <span>Bottega</span>
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Chiudi profilo"
-                className="w-9 h-9 rounded-lg bg-[#3a2614] text-[#f7dca1] flex items-center justify-center hover:bg-[#4e341c] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Chiudi profilo"
+              className="w-11 h-11 rounded-lg bg-[#3a2614] text-[#f7dca1] flex items-center justify-center hover:bg-[#4e341c] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
-          <div className="overflow-y-auto botanical-scroll p-5 space-y-5 text-[#2c2015]">
+          <div className="overflow-y-auto botanical-scroll p-4 sm:p-5 space-y-4 sm:space-y-5 text-[#2c2015]">
             {/* Scheda Anteprima Online */}
             <div className="rounded-xl bg-[#1a291e] border border-[#80653a]/45 p-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3.5 min-w-0">
@@ -126,24 +138,29 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   size="lg"
                 />
                 <div className="min-w-0 space-y-1">
-                  <div
-                    className="font-display font-bold text-lg truncate"
-                    style={{ color: getNameColorHex(equipped.nameColorId) }}
-                  >
-                    {displayName}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <div
+                      className="font-display font-bold text-lg truncate"
+                      style={{ color: getNameColorHex(equipped.nameColorId) }}
+                    >
+                      {displayName}
+                    </div>
+                    <TitleBadge titleId={equipped.titleId} compact />
                   </div>
                   <p className="text-xs text-[#d6e4cf] truncate">
                     {draftBio.trim() || 'Nessuna bio impostata'}
                   </p>
-                  <div className="flex items-center gap-2 text-[11px] text-[#9eb897] font-mono-num">
+                  <div className="flex items-center gap-2 text-[11px] text-[#9eb897] font-mono-num flex-wrap">
                     <span className="inline-flex items-center gap-1 text-[#ffe08a]">
                       <CoinIcon className="w-3 h-3" />
-                      {coins}
+                      {coins} Semi
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>{gamesPlayed} partite</span>
                     <span aria-hidden="true">·</span>
-                    <span>{wins} vittorie</span>
+                    <span className="text-[#9ff2ab]">{wins}V</span>
+                    <span>/</span>
+                    <span className="text-[#f5a598]">{losses}S</span>
                   </div>
                 </div>
               </div>
@@ -157,10 +174,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
 
             {/* Nome & Bio */}
-            <form onSubmit={handleSave} className="space-y-4">
+            <form onSubmit={handleSave} className="space-y-3.5">
+              {renameError && (
+                <div className="px-3 py-2 rounded-lg bg-[#f2d0cb] border border-[#b54d3e] text-xs font-semibold text-[#6e1f15]">
+                  {renameError}
+                </div>
+              )}
               <div className="space-y-1.5">
                 <label htmlFor="profile-name-input" className="text-xs font-semibold text-[#5c4329] block">
-                  Nome visibile
+                  Username Giocatore
                 </label>
                 <input
                   id="profile-name-input"
@@ -191,13 +213,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   className="w-full px-3.5 py-2 rounded-lg bg-[#faf4e8] border border-[#b89b6c] text-sm text-[#2a1d12] focus:outline-none focus:ring-2 focus:ring-[#d99b26]"
                   placeholder="Racconta in una riga il tuo stile di gioco..."
                 />
-                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <div className="flex flex-wrap gap-1.5 pt-1">
                   {BIO_PRESETS.map((preset) => (
                     <button
                       key={preset}
                       type="button"
                       onClick={() => setDraftBio(preset)}
-                      className="px-2.5 py-1 rounded-md bg-[#ede0c3] hover:bg-[#e1cfa7] text-[11px] text-[#46321e] transition-colors cursor-pointer"
+                      className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#ede0c3] hover:bg-[#e1cfa7] text-[11px] text-[#46321e] transition-colors cursor-pointer"
                     >
                       {preset}
                     </button>
@@ -208,7 +230,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#3a2614] text-[#f7dca1] text-xs font-semibold hover:bg-[#4e341c] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-lg bg-[#3a2614] text-[#f7dca1] text-xs font-semibold hover:bg-[#4e341c] transition-colors cursor-pointer"
                 >
                   {savedNotice ? (
                     <>
@@ -224,20 +246,107 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
             {/* Cosmetici Sbloccati */}
             <div className="space-y-3 pt-2 border-t border-[#d4be96]">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display font-bold text-sm text-[#2a1d12]">
-                  I tuoi Cosmetici
+                  Inventario
                 </h3>
                 <button
                   type="button"
                   onClick={onOpenShop}
-                  className="text-xs font-semibold text-[#2c5936] hover:underline cursor-pointer"
+                  className="min-h-[36px] px-2 text-xs font-semibold text-[#2c5936] hover:underline cursor-pointer"
                 >
-                  Cerca nuovi oggetti →
+                  Apri Bottega →
                 </button>
               </div>
 
               <div className="space-y-3">
+                {/* Titoli Profilo */}
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-medium text-[#69523b]">Titolo Profilo</div>
+                  <div className="flex flex-wrap gap-2">
+                    {ownedTitles.map((t) => {
+                      const active = equipped.titleId === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => {
+                            soundFX.play('draw');
+                            onEquip('title', t.id);
+                          }}
+                          className={`px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-[#2c4e34] text-[#faf5e6] border-[#2c4e34]'
+                              : 'bg-[#faf4e8] text-[#3a2614] border-[#cbb48c] hover:bg-[#efe2c6]'
+                          }`}
+                        >
+                          {t.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Dorsi delle Carte */}
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-medium text-[#69523b]">Dorso Carte</div>
+                  <div className="flex flex-wrap gap-2">
+                    {ownedCardBacks.map((cb) => {
+                      const active = equipped.cardBackId === cb.id;
+                      return (
+                        <button
+                          key={cb.id}
+                          type="button"
+                          onClick={() => {
+                            soundFX.play('draw');
+                            onEquip('cardBack', cb.id);
+                          }}
+                          className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-[#2c4e34] text-[#faf5e6] border-[#2c4e34]'
+                              : 'bg-[#faf4e8] text-[#3a2614] border-[#cbb48c] hover:bg-[#efe2c6]'
+                          }`}
+                        >
+                          <div className="scale-75 origin-center">
+                            <CardBack compact backId={cb.id} />
+                          </div>
+                          <span>{cb.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Temi Tavolo / Tappetino */}
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-medium text-[#69523b]">Tavolo / Tappetino</div>
+                  <div className="flex flex-wrap gap-2">
+                    {ownedTableThemes.map((tt) => {
+                      const active = equipped.tableThemeId === tt.id;
+                      return (
+                        <button
+                          key={tt.id}
+                          type="button"
+                          onClick={() => {
+                            soundFX.play('draw');
+                            onEquip('tableTheme', tt.id);
+                          }}
+                          className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-[#2c4e34] text-[#faf5e6] border-[#2c4e34]'
+                              : 'bg-[#faf4e8] text-[#3a2614] border-[#cbb48c] hover:bg-[#efe2c6]'
+                          }`}
+                        >
+                          <div className="scale-75 origin-center">
+                            <TableThemeSwatch themeId={tt.id} compact />
+                          </div>
+                          <span>{tt.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* Ritratti */}
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-medium text-[#69523b]">Ritratti</div>

@@ -4,7 +4,9 @@ import {
   createShuffledDeck,
   INITIAL_HAND_SIZE,
   MAX_HAND_SIZE,
+  SEME_ETERNO_DRAW_PROBABILITY,
   TARGET_SYNERGY_POINTS,
+  TEOREMA_DASTI_DRAW_PROBABILITY,
 } from '../data/cards.ts';
 import type {
   CardInstance,
@@ -13,6 +15,7 @@ import type {
   PlantStack,
   PlayerState,
   ScoreBreakdown,
+  StructureTargetKind,
   TurnOwner,
 } from '../types/game.ts';
 
@@ -40,6 +43,9 @@ export function createInitialGameState(): GameState {
       plants: [],
       characters: [],
       placche: [],
+      cartongessi: [],
+      edifici: [],
+      plugs: [],
       bonusPoints: 0,
       marioDastiActive: false,
     },
@@ -50,6 +56,9 @@ export function createInitialGameState(): GameState {
       plants: [],
       characters: [],
       placche: [],
+      cartongessi: [],
+      edifici: [],
+      plugs: [],
       bonusPoints: 0,
       marioDastiActive: false,
     },
@@ -84,6 +93,12 @@ export function calculateScore(
     if (plant.rootCard) {
       base += 1;
     }
+    if (plant.siliconeCard) {
+      base += 2;
+    }
+    if (plant.crustCard) {
+      base += 2;
+    }
     if (plant.lilyCard) {
       lilyCount += 1;
       if (player.marioDastiActive) {
@@ -96,7 +111,11 @@ export function calculateScore(
   const dastiCount = player.characters.filter((c) => c.cardId === 'dasti').length;
   const dastiBonusPts = lilyCount * 2 * dastiCount;
   const charactersPts = player.characters.length; // Mario, Dasti, Cadei = +1 PT ciascuno
-  const objectsPts = player.placche.length * 2; // La Placca = +2 PT ciascuna
+  const objectsPts =
+    player.placche.length * 2 +
+    player.cartongessi.length * 2 +
+    player.edifici.length * 3 +
+    player.plugs.length * 2;
   const instantBonusPts = player.bonusPoints;
 
   return {
@@ -111,11 +130,23 @@ export function calculateScore(
 }
 
 export function isPlantProtectedFromEnemy(plant: PlantStack, owner: PlayerState): boolean {
-  return owner.placche.length > 0 || Boolean(plant.rootCard) || Boolean(plant.membraneCard);
+  return (
+    owner.placche.length > 0 ||
+    Boolean(plant.rootCard) ||
+    Boolean(plant.membraneCard) ||
+    Boolean(plant.siliconeCard) ||
+    Boolean(plant.crustCard)
+  );
 }
 
 export function isCycleProtectedFromEnemy(plant: PlantStack, owner: PlayerState): boolean {
-  return owner.placche.length > 0 || Boolean(plant.rootCard) || Boolean(plant.membraneCard);
+  return (
+    owner.placche.length > 0 ||
+    Boolean(plant.rootCard) ||
+    Boolean(plant.membraneCard) ||
+    Boolean(plant.siliconeCard) ||
+    Boolean(plant.crustCard)
+  );
 }
 
 export function addLog(
@@ -213,7 +244,14 @@ export function drawCardsForActor(
       deckRanOut = true;
       break;
     }
-    const card = deck.shift()!;
+    const popped = deck.shift()!;
+    const roll = Math.random();
+    const card: CardInstance =
+      roll < SEME_ETERNO_DRAW_PROBABILITY
+        ? { uid: nextId('seme_eterno'), cardId: 'seme_eterno' }
+        : roll < SEME_ETERNO_DRAW_PROBABILITY + TEOREMA_DASTI_DRAW_PROBABILITY
+        ? { uid: nextId('teorema_dasti'), cardId: 'teorema_dasti' }
+        : popped;
     target.hand.push(card);
     drawnCount++;
   }
@@ -286,11 +324,13 @@ export function evaluateCardPlayability(
     }
 
     case 'membrana': {
+      const enemyProtectedByEdificio = enemy.edifici.length > 0;
       const anyValid =
-        self.plants.some((p) => !p.membraneCard) || enemy.plants.some((p) => !p.membraneCard);
+        self.plants.some((p) => !p.membraneCard && !p.siliconeCard) ||
+        (!enemyProtectedByEdificio && enemy.plants.some((p) => !p.membraneCard && !p.siliconeCard));
       return anyValid
         ? { playable: true }
-        : { playable: false, reason: 'Serve almeno una pianta senza Membrana' };
+        : { playable: false, reason: 'Nessuna pianta bersagliabile con La Membrana' };
     }
 
     case 'piano_dastyano':
@@ -300,7 +340,51 @@ export function evaluateCardPlayability(
     case 'cadei_dasti':
     case 'placca':
     case 'bilancia':
+    case 'cartongesso':
+    case 'gradiente':
+    case 'plug':
       return { playable: true };
+
+    case 'edificio':
+      return self.plants.length > 0
+        ? { playable: true }
+        : { playable: false, reason: 'Serve almeno 1 pianta nel tuo giardino' };
+
+    case 'silicone':
+      return self.plants.some((p) => !p.siliconeCard)
+        ? { playable: true }
+        : { playable: false, reason: 'Serve una tua pianta senza Il Silicone' };
+
+    case 'crosta':
+      return self.plants.some((p) => !p.crustCard)
+        ? { playable: true }
+        : { playable: false, reason: 'Serve una tua pianta senza La Crosta' };
+
+    case 'raggio':
+      return getRaggioTargets(state, actor).length > 0
+        ? { playable: true }
+        : { playable: false, reason: 'Nessuna pianta avversaria non protetta da colpire' };
+
+    case 'teorema_dasti':
+      return enemy.plants.length > 0
+        ? { playable: true }
+        : { playable: false, reason: 'L’avversario non ha piante da rubare' };
+
+    case 'seme_eterno':
+      return { playable: true };
+
+    case 'trapano': {
+      const targets = getTrapanoTargets(state, actor);
+      const hasAny =
+        targets.canBreakCartongesso ||
+        targets.canBreakEdificio ||
+        targets.canBreakPlacca ||
+        targets.canBreakPlug ||
+        targets.validEnemyPlantIds.length > 0;
+      return hasAny
+        ? { playable: true }
+        : { playable: false, reason: 'Nessuna struttura o pianta avversaria forabile' };
+    }
 
     case 'mario_dasti': {
       const hasLily = self.plants.some((p) => Boolean(p.lilyCard));
@@ -449,18 +533,23 @@ export function getSchiumaTargets(state: GameState, actor: TurnOwner) {
   const enemy = actor === 'player' ? state.ai : state.player;
   const self = actor === 'player' ? state.player : state.ai;
 
-  const validSproutPlantIds = enemy.plants
-    .filter(
-      (p) =>
-        p.sproutCard &&
-        !p.lilyCard &&
-        !isCycleProtectedFromEnemy(p, enemy)
-    )
-    .map((p) => p.id);
+  const enemyHasEdificio = enemy.edifici.length > 0;
+  const validSproutPlantIds = enemyHasEdificio
+    ? []
+    : enemy.plants
+        .filter(
+          (p) =>
+            p.sproutCard &&
+            !p.lilyCard &&
+            !isCycleProtectedFromEnemy(p, enemy)
+        )
+        .map((p) => p.id);
 
-  // La Schiuma può rimuovere una Membrana dal campo avversario (o dal proprio se congelata dall'avversario)
+  // La Schiuma può rimuovere una Membrana dal campo avversario (se non protetto da Edificio) o dal proprio
   const validMembranePlantIds = [
-    ...enemy.plants.filter((p) => Boolean(p.membraneCard)).map((p) => p.id),
+    ...(enemyHasEdificio
+      ? []
+      : enemy.plants.filter((p) => Boolean(p.membraneCard) && !p.siliconeCard).map((p) => p.id)),
     ...self.plants.filter((p) => Boolean(p.membraneCard)).map((p) => p.id),
   ];
 
@@ -475,14 +564,17 @@ export function getCadeiTargets(state: GameState, actor: TurnOwner) {
     .filter((p) => !p.sproutCard && !p.membraneCard)
     .map((p) => p.id);
 
-  const validEnemyPlantIds = enemy.plants
-    .filter(
-      (p) =>
-        p.sproutCard &&
-        !p.lilyCard &&
-        !isCycleProtectedFromEnemy(p, enemy)
-    )
-    .map((p) => p.id);
+  const validEnemyPlantIds =
+    enemy.cartongessi.length > 0
+      ? []
+      : enemy.plants
+          .filter(
+            (p) =>
+              p.sproutCard &&
+              !p.lilyCard &&
+              !isCycleProtectedFromEnemy(p, enemy)
+          )
+          .map((p) => p.id);
 
   return { validOwnPlantIds, validEnemyPlantIds };
 }
@@ -495,11 +587,48 @@ export function getBilanciaSwapTargets(state: GameState, actor: TurnOwner) {
     .filter((p) => !p.lilyCard)
     .map((p) => p.id);
 
-  const validEnemyPlantIds = enemy.plants
-    .filter((p) => !p.lilyCard && !isCycleProtectedFromEnemy(p, enemy))
-    .map((p) => p.id);
+  const validEnemyPlantIds =
+    enemy.cartongessi.length > 0
+      ? []
+      : enemy.plants
+          .filter((p) => !p.lilyCard && !isCycleProtectedFromEnemy(p, enemy))
+          .map((p) => p.id);
 
   return { validOwnPlantIds, validEnemyPlantIds };
+}
+
+export function getRaggioTargets(state: GameState, actor: TurnOwner): string[] {
+  const enemy = actor === 'player' ? state.ai : state.player;
+  return enemy.plants
+    .filter((p) => !isCycleProtectedFromEnemy(p, enemy))
+    .map((p) => p.id);
+}
+
+export function getTrapanoTargets(state: GameState, actor: TurnOwner) {
+  const enemy = actor === 'player' ? state.ai : state.player;
+  const canBreakCartongesso = enemy.cartongessi.length > 0;
+  const canBreakEdificio = enemy.edifici.length > 0;
+  const canBreakPlacca = enemy.placche.length > 0;
+  const canBreakPlug = enemy.plugs.length > 0;
+
+  const validEnemyPlantIds = enemy.plants
+    .filter(
+      (p) =>
+        !p.siliconeCard &&
+        (Boolean(p.membraneCard) ||
+          Boolean(p.crustCard) ||
+          Boolean(p.rootCard) ||
+          (Boolean(p.sproutCard) && !p.lilyCard))
+    )
+    .map((p) => p.id);
+
+  return {
+    canBreakCartongesso,
+    canBreakEdificio,
+    canBreakPlacca,
+    canBreakPlug,
+    validEnemyPlantIds,
+  };
 }
 
 export function initiatePlayerCardPlay(state: GameState, cardUid: string): GameState {
@@ -560,14 +689,75 @@ export function initiateCardPlayForActor(
     }
 
     case 'membrana': {
+      const enemyProtectedByEdificio = enemy.edifici.length > 0;
       const validPlantIds = [
-        ...self.plants.filter((p) => !p.membraneCard).map((p) => p.id),
-        ...enemy.plants.filter((p) => !p.membraneCard).map((p) => p.id),
+        ...self.plants.filter((p) => !p.membraneCard && !p.siliconeCard).map((p) => p.id),
+        ...(enemyProtectedByEdificio
+          ? []
+          : enemy.plants.filter((p) => !p.membraneCard && !p.siliconeCard).map((p) => p.id)),
       ];
       return {
         ...state,
         pendingTargeting: { type: 'PLACE_MEMBRANA', handCardUid: cardUid, validPlantIds },
         lastEventBanner: 'Seleziona una pianta in campo da avvolgere con La Membrana.',
+      };
+    }
+
+    case 'silicone': {
+      const validPlantIds = self.plants.filter((p) => !p.siliconeCard).map((p) => p.id);
+      return {
+        ...state,
+        pendingTargeting: { type: 'PLACE_SILICONE', handCardUid: cardUid, validPlantIds },
+        lastEventBanner: 'Seleziona una tua pianta da sigillare con Il Silicone (+2 PT).',
+      };
+    }
+
+    case 'crosta': {
+      const validPlantIds = self.plants.filter((p) => !p.crustCard).map((p) => p.id);
+      return {
+        ...state,
+        pendingTargeting: { type: 'PLACE_CROSTA', handCardUid: cardUid, validPlantIds },
+        lastEventBanner: 'Seleziona una tua pianta da rivestire con La Crosta (+2 PT).',
+      };
+    }
+
+    case 'raggio': {
+      const validEnemyPlantIds = getRaggioTargets(state, actor);
+      return {
+        ...state,
+        pendingTargeting: { type: 'RAGGIO_TARGET', handCardUid: cardUid, validEnemyPlantIds },
+        lastEventBanner: 'Seleziona una pianta avversaria non protetta da colpire con Il Raggio!',
+      };
+    }
+
+    case 'teorema_dasti':
+      return resolvePlayTeoremaDasti(state, actor, cardUid);
+
+    case 'seme_eterno':
+      return resolvePlaySemeEterno(state, actor, cardUid);
+
+    case 'plug':
+      return resolvePlayPlug(state, actor, cardUid);
+
+    case 'cartongesso':
+      return resolvePlayCartongesso(state, actor, cardUid);
+
+    case 'edificio':
+      return resolvePlayEdificio(state, actor, cardUid);
+
+    case 'gradiente':
+      return resolvePlayGradiente(state, actor, cardUid);
+
+    case 'trapano': {
+      const targets = getTrapanoTargets(state, actor);
+      return {
+        ...state,
+        pendingTargeting: {
+          type: 'TRAPANO_TARGET',
+          handCardUid: cardUid,
+          ...targets,
+        },
+        lastEventBanner: 'Seleziona una struttura o una pianta avversaria da forare!',
       };
     }
 
@@ -687,6 +877,22 @@ export function applyTargetPlantForActor(
       if (!pt.validPlantIds.includes(plantId)) return state;
       return resolvePlayMembrana(state, actor, pt.handCardUid, plantId);
 
+    case 'PLACE_SILICONE':
+      if (!pt.validPlantIds.includes(plantId)) return state;
+      return resolvePlaySilicone(state, actor, pt.handCardUid, plantId);
+
+    case 'PLACE_CROSTA':
+      if (!pt.validPlantIds.includes(plantId)) return state;
+      return resolvePlayCrosta(state, actor, pt.handCardUid, plantId);
+
+    case 'RAGGIO_TARGET':
+      if (!pt.validEnemyPlantIds.includes(plantId)) return state;
+      return resolvePlayRaggio(state, actor, pt.handCardUid, plantId);
+
+    case 'TRAPANO_TARGET':
+      if (!pt.validEnemyPlantIds.includes(plantId)) return state;
+      return resolveTrapanoPlant(state, actor, pt.handCardUid, plantId);
+
     case 'SCHIUMA_TARGET':
       if (!pt.validSproutPlantIds.includes(plantId) && !pt.validMembranePlantIds.includes(plantId)) {
         return state;
@@ -734,6 +940,20 @@ export function applyTargetPlantForActor(
       if (!pt.validEnemyPlantIds.includes(plantId)) return state;
       return resolveBilanciaSwapGrowth(state, actor, pt.handCardUid, pt.chosenOwnPlantId, plantId);
   }
+}
+
+export function applyTargetStructureForActor(
+  state: GameState,
+  actor: TurnOwner,
+  structureKind: StructureTargetKind
+): GameState {
+  const pt = state.pendingTargeting;
+  if (!pt || pt.type !== 'TRAPANO_TARGET') return state;
+  if (structureKind === 'cartongesso' && !pt.canBreakCartongesso) return state;
+  if (structureKind === 'edificio' && !pt.canBreakEdificio) return state;
+  if (structureKind === 'placca' && !pt.canBreakPlacca) return state;
+  if (structureKind === 'plug' && !pt.canBreakPlug) return state;
+  return resolveTrapanoStructure(state, actor, pt.handCardUid, structureKind);
 }
 
 export function resolvePlayBulb(state: GameState, actor: TurnOwner, cardUid: string): GameState {
@@ -1445,6 +1665,453 @@ export function resolveBilanciaSwapGrowth(
   });
 }
 
+export function resolvePlayCartongesso(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const nextActor: PlayerState = {
+    ...updatedPlayer,
+    cartongessi: [...updatedPlayer.cartongessi, removedCard],
+  };
+
+  const msg =
+    actor === 'player'
+      ? 'Posi Il Cartongesso (+2 PT e riparo da furti e scambi).'
+      : 'L’avversario posa Il Cartongesso davanti al giardino (+2 PT).';
+
+  return consumeActionAndAdvance({
+    ...state,
+    player: actor === 'player' ? nextActor : state.player,
+    ai: actor === 'ai' ? nextActor : state.ai,
+    lastEventBanner: msg,
+    logs: addLog(state.logs, state.turnNumber, actor, msg),
+  });
+}
+
+export function resolvePlayEdificio(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const nextActor: PlayerState = {
+    ...updatedPlayer,
+    edifici: [...updatedPlayer.edifici, removedCard],
+  };
+
+  const msg =
+    actor === 'player'
+      ? 'Costruisci L’Edificio (+3 PT e riparo da Schiuma e Membrana)!'
+      : 'L’avversario costruisce L’Edificio (+3 PT e riparo da Schiuma e Membrana)!';
+
+  return consumeActionAndAdvance({
+    ...state,
+    player: actor === 'player' ? nextActor : state.player,
+    ai: actor === 'ai' ? nextActor : state.ai,
+    lastEventBanner: msg,
+    logs: addLog(state.logs, state.turnNumber, actor, msg),
+  });
+}
+
+export function resolvePlayGradiente(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const hasBulbStage = updatedPlayer.plants.some((p) => !p.sproutCard && !p.lilyCard);
+  const hasSproutStage = updatedPlayer.plants.some((p) => p.sproutCard && !p.lilyCard);
+  const hasLilyStage = updatedPlayer.plants.some((p) => Boolean(p.lilyCard));
+  const stagesCount = (hasBulbStage ? 1 : 0) + (hasSproutStage ? 1 : 0) + (hasLilyStage ? 1 : 0);
+  const gainedPts = Math.max(1, Math.min(3, stagesCount));
+
+  const nextActor: PlayerState = {
+    ...updatedPlayer,
+    bonusPoints: updatedPlayer.bonusPoints + gainedPts,
+  };
+
+  const preDraw: GameState = {
+    ...state,
+    player: actor === 'player' ? nextActor : state.player,
+    ai: actor === 'ai' ? nextActor : state.ai,
+    discardPile: [removedCard, ...state.discardPile],
+  };
+
+  const { nextState: drawnState, deckRanOut } = drawCardsForActor(preDraw, actor, 1);
+  const msg =
+    actor === 'player'
+      ? `Il Gradiente! Guadagni +${gainedPts} PT e peschi 1 carta.`
+      : `L’avversario gioca Il Gradiente (+${gainedPts} PT e pesca 1 carta).`;
+
+  const withLogs: GameState = {
+    ...drawnState,
+    lastEventBanner: msg,
+    logs: addLog(drawnState.logs, drawnState.turnNumber, actor, msg),
+  };
+
+  if (deckRanOut || withLogs.status === 'GAME_OVER') return checkVictoryCondition(withLogs);
+  return consumeActionAndAdvance(withLogs);
+}
+
+export function resolvePlaySilicone(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string,
+  plantId: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  let discard = [...state.discardPile];
+  const plants = updatedPlayer.plants.map((p) => {
+    if (p.id !== plantId) return p;
+    if (p.membraneCard) {
+      discard = [p.membraneCard, ...discard];
+    }
+    return {
+      ...p,
+      membraneCard: undefined,
+      siliconeCard: removedCard,
+    };
+  });
+
+  const nextActor: PlayerState = { ...updatedPlayer, plants };
+  const msg =
+    actor === 'player'
+      ? 'Il Silicone sigilla la tua pianta (+2 PT e protezione totale)!'
+      : 'L’avversario sigilla una pianta con Il Silicone (+2 PT).';
+
+  return consumeActionAndAdvance({
+    ...state,
+    player: actor === 'player' ? nextActor : state.player,
+    ai: actor === 'ai' ? nextActor : state.ai,
+    discardPile: discard,
+    lastEventBanner: msg,
+    logs: addLog(state.logs, state.turnNumber, actor, msg),
+  });
+}
+
+export function resolveTrapanoStructure(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string,
+  structureKind: StructureTargetKind
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const enemyState = actor === 'player' ? state.ai : state.player;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  let brokenCard: CardInstance | undefined;
+  let nextEnemy = { ...enemyState };
+  let label = '';
+
+  if (structureKind === 'cartongesso' && enemyState.cartongessi.length > 0) {
+    brokenCard = enemyState.cartongessi[0];
+    nextEnemy = { ...enemyState, cartongessi: enemyState.cartongessi.slice(1) };
+    label = 'Il Cartongesso';
+  } else if (structureKind === 'edificio' && enemyState.edifici.length > 0) {
+    brokenCard = enemyState.edifici[0];
+    nextEnemy = { ...enemyState, edifici: enemyState.edifici.slice(1) };
+    label = 'L’Edificio';
+  } else if (structureKind === 'placca' && enemyState.placche.length > 0) {
+    brokenCard = enemyState.placche[0];
+    nextEnemy = { ...enemyState, placche: enemyState.placche.slice(1) };
+    label = 'La Placca';
+  } else if (structureKind === 'plug' && enemyState.plugs.length > 0) {
+    brokenCard = enemyState.plugs[0];
+    nextEnemy = { ...enemyState, plugs: enemyState.plugs.slice(1) };
+    label = 'Il Plug';
+  }
+
+  if (!brokenCard) return state;
+
+  const discard = [removedCard, brokenCard, ...state.discardPile];
+  const msg =
+    actor === 'player'
+      ? `Il Trapano sfonda e scarta ${label} avversario!`
+      : `L’avversario usa Il Trapano per sfondare ${label}!`;
+
+  return consumeActionAndAdvance({
+    ...state,
+    player: actor === 'player' ? updatedPlayer : nextEnemy,
+    ai: actor === 'ai' ? updatedPlayer : nextEnemy,
+    discardPile: discard,
+    lastEventBanner: msg,
+    logs: addLog(state.logs, state.turnNumber, actor, msg),
+  });
+}
+
+export function resolveTrapanoPlant(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string,
+  plantId: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const enemyState = actor === 'player' ? state.ai : state.player;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const target = enemyState.plants.find((p) => p.id === plantId);
+  if (!target || target.siliconeCard) return state;
+
+  let brokenCard: CardInstance | undefined;
+  let updatedPlant: PlantStack = target;
+  let label = '';
+
+  if (target.membraneCard) {
+    brokenCard = target.membraneCard;
+    updatedPlant = { ...target, membraneCard: undefined };
+    label = 'una Membrana';
+  } else if (target.crustCard) {
+    brokenCard = target.crustCard;
+    updatedPlant = { ...target, crustCard: undefined };
+    label = 'una Crosta';
+  } else if (target.rootCard) {
+    brokenCard = target.rootCard;
+    updatedPlant = { ...target, rootCard: undefined };
+    label = 'una Radice';
+  } else if (target.sproutCard && !target.lilyCard) {
+    brokenCard = target.sproutCard;
+    updatedPlant = { ...target, sproutCard: undefined };
+    label = 'un Germoglio';
+  }
+
+  if (!brokenCard) return state;
+
+  const nextEnemy: PlayerState = {
+    ...enemyState,
+    plants: enemyState.plants.map((p) => (p.id === plantId ? updatedPlant : p)),
+  };
+
+  const msg =
+    actor === 'player'
+      ? `Il Trapano fora la pianta avversaria e scarta ${label}!`
+      : `L’avversario usa Il Trapano e scarta ${label} dalla tua pianta!`;
+
+  return consumeActionAndAdvance({
+    ...state,
+    player: actor === 'player' ? updatedPlayer : nextEnemy,
+    ai: actor === 'ai' ? updatedPlayer : nextEnemy,
+    discardPile: [removedCard, brokenCard, ...state.discardPile],
+    lastEventBanner: msg,
+    logs: addLog(state.logs, state.turnNumber, actor, msg),
+  });
+}
+
+export function resolvePlayTeoremaDasti(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const enemyState = actor === 'player' ? state.ai : state.player;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const stolenCount = enemyState.plants.length;
+  const nextActor: PlayerState = {
+    ...updatedPlayer,
+    plants: [...updatedPlayer.plants, ...enemyState.plants],
+  };
+  const nextEnemy: PlayerState = {
+    ...enemyState,
+    plants: [],
+  };
+
+  const msg =
+    actor === 'player'
+      ? `Il Teorema di Dasti si compie! Rubi tutte le ${stolenCount} piante dal giardino avversario!`
+      : `L’avversario gioca Il Teorema di Dasti e ruba tutte le tue ${stolenCount} piante!`;
+
+  return consumeActionAndAdvance({
+    ...state,
+    player: actor === 'player' ? nextActor : nextEnemy,
+    ai: actor === 'ai' ? nextActor : nextEnemy,
+    discardPile: [removedCard, ...state.discardPile],
+    lastEventBanner: msg,
+    logs: addLog(state.logs, state.turnNumber, actor, msg),
+  });
+}
+
+export function resolvePlaySemeEterno(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const mythicPlant: PlantStack = {
+    id: nextId('plant'),
+    bulbCard: { uid: nextId('seme_bulbo'), cardId: 'bulbo' },
+    rootCard: { uid: nextId('seme_radice'), cardId: 'radice' },
+    sproutCard: { uid: nextId('seme_germoglio'), cardId: 'germoglio' },
+    lilyCard: { uid: nextId('seme_giglio'), cardId: 'giglio' },
+  };
+
+  const nextActor: PlayerState = {
+    ...updatedPlayer,
+    plants: [...updatedPlayer.plants, mythicPlant],
+    bonusPoints: updatedPlayer.bonusPoints + 3,
+  };
+
+  const preDraw: GameState = {
+    ...state,
+    player: actor === 'player' ? nextActor : state.player,
+    ai: actor === 'ai' ? nextActor : state.ai,
+    discardPile: [removedCard, ...state.discardPile],
+  };
+
+  const { nextState: drawnState, deckRanOut } = drawCardsForActor(preDraw, actor, 2);
+  const msg =
+    actor === 'player'
+      ? 'Il Seme Eterno sboccia! Genera subito un Giglio radicato (+6 PT), +3 PT bonus e peschi 2 carte!'
+      : 'L’avversario gioca Il Seme Eterno: sboccia un Giglio radicato (+6 PT), +3 PT bonus e pesca 2 carte!';
+
+  const withLogs: GameState = {
+    ...drawnState,
+    lastEventBanner: msg,
+    logs: addLog(drawnState.logs, drawnState.turnNumber, actor, msg),
+  };
+
+  if (deckRanOut || withLogs.status === 'GAME_OVER') return checkVictoryCondition(withLogs);
+  return consumeActionAndAdvance(withLogs);
+}
+
+export function resolvePlayRaggio(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string,
+  plantId: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const enemyState = actor === 'player' ? state.ai : state.player;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const target = enemyState.plants.find((p) => p.id === plantId);
+  if (!target || isCycleProtectedFromEnemy(target, enemyState)) return state;
+
+  const discardedPieces: CardInstance[] = [removedCard];
+  let nextEnemyPlants: PlantStack[];
+  let effectDesc = '';
+
+  if (target.lilyCard || target.sproutCard) {
+    if (target.lilyCard) discardedPieces.push(target.lilyCard);
+    if (target.sproutCard) discardedPieces.push(target.sproutCard);
+    nextEnemyPlants = enemyState.plants.map((p) =>
+      p.id === plantId ? { ...p, sproutCard: undefined, lilyCard: undefined } : p
+    );
+    effectDesc = 'brucia la crescita della pianta avversaria riportandola a Bulbo';
+  } else {
+    discardedPieces.push(target.bulbCard);
+    nextEnemyPlants = enemyState.plants.filter((p) => p.id !== plantId);
+    effectDesc = 'incenerisce un Bulbo nudo avversario';
+  }
+
+  const nextActor: PlayerState = {
+    ...updatedPlayer,
+    bonusPoints: updatedPlayer.bonusPoints + 1,
+  };
+  const nextEnemy: PlayerState = {
+    ...enemyState,
+    plants: nextEnemyPlants,
+  };
+
+  const msg =
+    actor === 'player'
+      ? `Il Raggio ${effectDesc} (+1 PT)!`
+      : `L’avversario lancia Il Raggio e ${effectDesc} (+1 PT)!`;
+
+  return consumeActionAndAdvance({
+    ...state,
+    player: actor === 'player' ? nextActor : nextEnemy,
+    ai: actor === 'ai' ? nextActor : nextEnemy,
+    discardPile: [...discardedPieces, ...state.discardPile],
+    lastEventBanner: msg,
+    logs: addLog(state.logs, state.turnNumber, actor, msg),
+  });
+}
+
+export function resolvePlayCrosta(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string,
+  plantId: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const plants = updatedPlayer.plants.map((p) =>
+    p.id === plantId ? { ...p, crustCard: removedCard } : p
+  );
+  const nextActor: PlayerState = { ...updatedPlayer, plants };
+  const msg =
+    actor === 'player'
+      ? 'Rivesti la tua pianta con La Crosta (+2 PT e protezione da Schiuma, Furti e Raggio).'
+      : 'L’avversario applica La Crosta su una propria pianta (+2 PT).';
+
+  return consumeActionAndAdvance({
+    ...state,
+    player: actor === 'player' ? nextActor : state.player,
+    ai: actor === 'ai' ? nextActor : state.ai,
+    lastEventBanner: msg,
+    logs: addLog(state.logs, state.turnNumber, actor, msg),
+  });
+}
+
+export function resolvePlayPlug(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const nextActor: PlayerState = {
+    ...updatedPlayer,
+    plugs: [...updatedPlayer.plugs, removedCard],
+  };
+
+  const preDraw: GameState = {
+    ...state,
+    player: actor === 'player' ? nextActor : state.player,
+    ai: actor === 'ai' ? nextActor : state.ai,
+  };
+
+  const { nextState: drawnState, deckRanOut } = drawCardsForActor(preDraw, actor, 1);
+  const msg =
+    actor === 'player'
+      ? 'Collegamento attivo! Il Plug vale +2 PT davanti al tuo giardino e peschi 1 carta.'
+      : 'L’avversario collega Il Plug (+2 PT e pesca 1 carta).';
+
+  const withLogs: GameState = {
+    ...drawnState,
+    lastEventBanner: msg,
+    logs: addLog(drawnState.logs, drawnState.turnNumber, actor, msg),
+  };
+
+  if (deckRanOut || withLogs.status === 'GAME_OVER') return checkVictoryCondition(withLogs);
+  return consumeActionAndAdvance(withLogs);
+}
+
 // ============================================================
 // MOTORE DECISIONALE IA (L’avversario)
 // ============================================================
@@ -1466,6 +2133,17 @@ export function executeSingleAiAction(state: GameState): {
   const player = state.player;
   const pianoActive = Boolean(state.pianoDastyano);
   const findInHand = (id: CardInstance['cardId']) => ai.hand.find((c) => c.cardId === id);
+
+  // 0. Il Seme Eterno (Mitica) o Il Teorema di Dasti
+  const semeEterno = findInHand('seme_eterno');
+  if (semeEterno) {
+    return { nextState: resolvePlaySemeEterno(state, 'ai', semeEterno.uid), played: true };
+  }
+
+  const teorema = findInHand('teorema_dasti');
+  if (teorema && player.plants.length > 0) {
+    return { nextState: resolvePlayTeoremaDasti(state, 'ai', teorema.uid), played: true };
+  }
 
   // 1. Mario e Dasti se disponibile
   const marioDasti = findInHand('mario_dasti');
@@ -1640,7 +2318,94 @@ export function executeSingleAiAction(state: GameState): {
     }
   }
 
-  // 14. Cadei e Dasti se ha mano scarsa o pianta debole da scambiare
+  // 14. Nuove carte: Silicone, Edificio, Gradiente, Trapano, Cartongesso
+  const silicone = findInHand('silicone');
+  if (silicone) {
+    const target =
+      ai.plants.find((p) => p.lilyCard && !p.siliconeCard) ||
+      ai.plants.find((p) => p.sproutCard && !p.siliconeCard) ||
+      ai.plants.find((p) => p.membraneCard && !p.siliconeCard) ||
+      ai.plants.find((p) => !p.siliconeCard);
+    if (target) {
+      return { nextState: resolvePlaySilicone(state, 'ai', silicone.uid, target.id), played: true };
+    }
+  }
+
+  const edificio = findInHand('edificio');
+  if (edificio && ai.plants.length > 0 && ai.edifici.length === 0) {
+    return { nextState: resolvePlayEdificio(state, 'ai', edificio.uid), played: true };
+  }
+
+  const trapano = findInHand('trapano');
+  if (trapano) {
+    const targets = getTrapanoTargets(state, 'ai');
+    if (targets.canBreakEdificio) {
+      return { nextState: resolveTrapanoStructure(state, 'ai', trapano.uid, 'edificio'), played: true };
+    }
+    if (targets.canBreakPlacca) {
+      return { nextState: resolveTrapanoStructure(state, 'ai', trapano.uid, 'placca'), played: true };
+    }
+    if (targets.canBreakCartongesso) {
+      return {
+        nextState: resolveTrapanoStructure(state, 'ai', trapano.uid, 'cartongesso'),
+        played: true,
+      };
+    }
+    if (targets.canBreakPlug) {
+      return {
+        nextState: resolveTrapanoStructure(state, 'ai', trapano.uid, 'plug'),
+        played: true,
+      };
+    }
+    if (targets.validEnemyPlantIds.length > 0) {
+      return {
+        nextState: resolveTrapanoPlant(state, 'ai', trapano.uid, targets.validEnemyPlantIds[0]),
+        played: true,
+      };
+    }
+  }
+
+  const raggio = findInHand('raggio');
+  if (raggio) {
+    const raggioIds = getRaggioTargets(state, 'ai');
+    if (raggioIds.length > 0) {
+      const target =
+        player.plants.find((p) => raggioIds.includes(p.id) && p.lilyCard) ||
+        player.plants.find((p) => raggioIds.includes(p.id) && p.sproutCard) ||
+        player.plants.find((p) => raggioIds.includes(p.id));
+      if (target) {
+        return { nextState: resolvePlayRaggio(state, 'ai', raggio.uid, target.id), played: true };
+      }
+    }
+  }
+
+  const crosta = findInHand('crosta');
+  if (crosta) {
+    const target =
+      ai.plants.find((p) => p.lilyCard && !p.crustCard) ||
+      ai.plants.find((p) => p.sproutCard && !p.crustCard) ||
+      ai.plants.find((p) => !p.crustCard);
+    if (target) {
+      return { nextState: resolvePlayCrosta(state, 'ai', crosta.uid, target.id), played: true };
+    }
+  }
+
+  const plug = findInHand('plug');
+  if (plug) {
+    return { nextState: resolvePlayPlug(state, 'ai', plug.uid), played: true };
+  }
+
+  const gradiente = findInHand('gradiente');
+  if (gradiente) {
+    return { nextState: resolvePlayGradiente(state, 'ai', gradiente.uid), played: true };
+  }
+
+  const cartongesso = findInHand('cartongesso');
+  if (cartongesso) {
+    return { nextState: resolvePlayCartongesso(state, 'ai', cartongesso.uid), played: true };
+  }
+
+  // 15. Cadei e Dasti se ha mano scarsa o pianta debole da scambiare
   const cadeiDasti = findInHand('cadei_dasti');
   if (cadeiDasti && (ai.hand.length <= 3 || (ai.plants.some((p) => !p.sproutCard) && player.plants.some((p) => p.lilyCard || p.sproutCard)))) {
     return {
@@ -1661,13 +2426,23 @@ export function chooseAiDiscardUid(state: GameState): string | null {
   if (state.ai.hand.length <= MAX_HAND_SIZE) return null;
 
   const priority: Record<CardInstance['cardId'], number> = {
+    seme_eterno: 150,
+    teorema_dasti: 120,
     giglio: 100,
     mario_dasti: 95,
     dasti: 90,
     germoglio: 85,
     bulbo: 80,
+    edificio: 78,
+    silicone: 76,
     placca: 75,
-    cadei: 70,
+    raggio: 74,
+    plug: 73,
+    cartongesso: 72,
+    gradiente: 71,
+    crosta: 70,
+    cadei: 69,
+    trapano: 68,
     mario: 65,
     radice: 55,
     schiuma: state.pianoDastyano ? 10 : 50,

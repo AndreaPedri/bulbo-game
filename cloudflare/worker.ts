@@ -265,8 +265,6 @@ export class BulbiLobbyDurableObject extends DurableObject<Env> {
 
       this.ctx.acceptWebSocket(serverWs);
       this.setMeta(serverWs, meta);
-      this.send(serverWs, { type: 'presence:welcome', selfId: id, name: defaultName });
-      this.broadcastPresence();
 
       return new Response(null, {
         status: 101,
@@ -313,7 +311,6 @@ export class BulbiLobbyDurableObject extends DurableObject<Env> {
       case 'presence:join': {
         if (msg.name) {
           meta.name = sanitizeName(msg.name, meta.name);
-          this.send(ws, { type: 'presence:welcome', selfId: meta.id, name: meta.name });
         }
         if (typeof msg.bio === 'string') {
           meta.bio = sanitizeBio(msg.bio);
@@ -322,6 +319,7 @@ export class BulbiLobbyDurableObject extends DurableObject<Env> {
           meta.profile = sanitizeCosmetics(msg.profile);
         }
         this.setMeta(ws, meta);
+        this.send(ws, { type: 'presence:welcome', selfId: meta.id, name: meta.name });
         this.broadcastPresence();
         break;
       }
@@ -456,6 +454,85 @@ export class BulbiLobbyDurableObject extends DurableObject<Env> {
 
         this.broadcastPresence();
         this.syncMatchToPlayers(match, clients, true);
+        break;
+      }
+
+      case 'social:friend_request': {
+        const targetById = msg.toId ? clients.get(msg.toId) : undefined;
+        const wantedName = typeof msg.toName === 'string' ? msg.toName.trim().toLowerCase() : '';
+        const targetByName = wantedName
+          ? Array.from(clients.values()).find((c) => c.meta.name.toLowerCase() === wantedName)
+          : undefined;
+        const target = targetById || targetByName;
+        if (!target || target.meta.id === meta.id) return;
+
+        this.send(target.ws, {
+          type: 'social:friend_request',
+          fromId: meta.id,
+          fromName: meta.name,
+          fromProfile: meta.profile,
+        });
+        break;
+      }
+
+      case 'social:friend_respond': {
+        const wantedName = typeof msg.toName === 'string' ? msg.toName.trim().toLowerCase() : '';
+        if (!wantedName) return;
+        const target = Array.from(clients.values()).find(
+          (c) => c.meta.id !== meta.id && c.meta.name.toLowerCase() === wantedName
+        );
+        if (!target) return;
+
+        this.send(target.ws, {
+          type: 'social:friend_responded',
+          fromName: meta.name,
+          accept: Boolean(msg.accept),
+        });
+        break;
+      }
+
+      case 'social:chat': {
+        const wantedName = typeof msg.toName === 'string' ? msg.toName.trim().toLowerCase() : '';
+        const text =
+          typeof msg.text === 'string'
+            ? msg.text.replace(/[\u0000-\u001F\u007F<>]/g, '').trim().slice(0, 260)
+            : '';
+        if (!wantedName || !text) return;
+        const target = Array.from(clients.values()).find(
+          (c) => c.meta.id !== meta.id && c.meta.name.toLowerCase() === wantedName
+        );
+        if (!target) return;
+
+        this.send(target.ws, {
+          type: 'social:chat',
+          fromName: meta.name,
+          text,
+          sentAt: Date.now(),
+        });
+        break;
+      }
+
+      case 'social:gift': {
+        const wantedName = typeof msg.toName === 'string' ? msg.toName.trim().toLowerCase() : '';
+        if (!wantedName) return;
+        const target = Array.from(clients.values()).find(
+          (c) => c.meta.id !== meta.id && c.meta.name.toLowerCase() === wantedName
+        );
+        if (!target) return;
+
+        this.send(target.ws, {
+          type: 'social:gift',
+          fromName: meta.name,
+          giftType: msg.giftType,
+          itemCategory: msg.itemCategory,
+          itemId: msg.itemId,
+          coinsAmount: msg.coinsAmount,
+          message:
+            typeof msg.message === 'string'
+              ? msg.message.replace(/[\u0000-\u001F\u007F<>]/g, '').trim().slice(0, 140)
+              : '',
+          createdAt: Date.now(),
+        });
         break;
       }
 

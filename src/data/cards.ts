@@ -1,6 +1,6 @@
 import type { CardDefinition, CardId, CardInstance } from '../types/game.ts';
 
-export const TARGET_SYNERGY_POINTS = 16;
+export const TARGET_SYNERGY_POINTS = 20;
 export const MAX_HAND_SIZE = 6;
 export const INITIAL_HAND_SIZE = 5;
 export const ACTIONS_PER_TURN = 2;
@@ -221,7 +221,7 @@ export const CARD_DEFINITIONS: Record<CardId, CardDefinition> = {
   },
   bilancia: {
     id: 'bilancia',
-    code: '14/54',
+    code: '14/23',
     name: 'La Bilancia',
     category: 'Oggetto',
     subtype: 'Equilibrio e Scambio',
@@ -234,6 +234,158 @@ export const CARD_DEFINITIONS: Record<CardId, CardDefinition> = {
     flavorText:
       '«Un bulbo e un giglio trovano pace soltanto quando i piatti smettono di oscillare.»',
     copiesInDeck: 3,
+  },
+  cartongesso: {
+    id: 'cartongesso',
+    code: '15/23',
+    name: 'Il Cartongesso',
+    category: 'Oggetto',
+    subtype: 'Parete Leggera',
+    badgeText: '+2 PT',
+    rarity: 'Comune',
+    effectTitle: 'Riparo Rapido',
+    ruleText:
+      'Resta davanti al tuo giardino: vale +2 PT e protegge le tue piante da Cadei e La Bilancia, ma può essere sfondato da Il Trapano.',
+    shortHint: '+2 PT e protegge da furti e scambi.',
+    flavorText: '«Un pannello leggero che ripara il giardino senza pesare.»',
+    copiesInDeck: 2,
+  },
+  gradiente: {
+    id: 'gradiente',
+    code: '16/23',
+    name: 'Il Gradiente',
+    category: 'Elemento',
+    subtype: 'Scala Cromatica',
+    badgeText: 'Armonia',
+    rarity: 'Raro',
+    effectTitle: 'Fioritura Progressiva',
+    ruleText:
+      'Guadagni +1 PT per ogni stadio diverso presente nel tuo giardino (Bulbo, Germoglio, Giglio — minimo +1 PT, massimo +3 PT) e peschi 1 carta.',
+    shortHint: '+1/+3 PT per stadi in campo e pesca 1 carta.',
+    flavorText: '«Dal verde tenero al bianco puro, ogni sfumatura conta.»',
+    copiesInDeck: 2,
+  },
+  trapano: {
+    id: 'trapano',
+    code: '17/23',
+    name: 'Il Trapano',
+    category: 'Oggetto',
+    subtype: 'Punta d’Acciaio',
+    badgeText: 'Fora',
+    rarity: 'Raro',
+    effectTitle: 'Breccia Netta',
+    ruleText:
+      'Distrugge e scarta una struttura avversaria (Cartongesso, Edificio, Placca o Plug) oppure rimuove una Radice, Crosta, Membrana o Germoglio non sigillato dal Silicone.',
+    shortHint: 'Fora strutture o protezioni avversarie.',
+    flavorText: '«Nessun muro resiste quando serve far passare nuova luce.»',
+    copiesInDeck: 2,
+  },
+  edificio: {
+    id: 'edificio',
+    code: '18/23',
+    name: 'L’Edificio',
+    category: 'Ambiente',
+    subtype: 'Serra in Muratura',
+    badgeText: '+3 PT',
+    rarity: 'Raro',
+    effectTitle: 'Dimora Stabile',
+    ruleText:
+      'Richiede almeno 1 pianta nel tuo giardino. Vale +3 PT e protegge tutte le tue piante da La Schiuma e da La Membrana avversaria (vulnerabile a Il Trapano).',
+    shortHint: 'Richiede 1 pianta: +3 PT e riparo da Schiuma e Membrana.',
+    flavorText: '«Mura solide dove i gigli sbocciano al riparo dal vento.»',
+    copiesInDeck: 2,
+  },
+  silicone: {
+    id: 'silicone',
+    code: '19/23',
+    name: 'Il Silicone',
+    category: 'Elemento',
+    subtype: 'Sigillo Elastico',
+    badgeText: '+2 PT',
+    rarity: 'Comune',
+    effectTitle: 'Sigillo Totale',
+    ruleText:
+      'Applicalo su una tua pianta: aggiunge +2 PT, scioglie eventuale Membrana e la rende immune a Schiuma, Cadei, Bilancia, Membrana, Raggio e Trapano.',
+    shortHint: '+2 PT e sigillo totale su una tua pianta.',
+    flavorText: '«Chiude ogni fessura e custodisce il germoglio per sempre.»',
+    copiesInDeck: 2,
+  },
+  teorema_dasti: {
+    id: 'teorema_dasti',
+    code: '20/24',
+    name: 'Il Teorema di Dasti',
+    category: 'Carta Coppia',
+    subtype: 'Olografica · 1 su 40 Pescate',
+    badgeText: 'Ruba Tutto',
+    rarity: 'Raro',
+    effectTitle: 'Legge Suprema della Serra',
+    ruleText:
+      'Carta leggendaria rarissima (1 possibilità su 40 ad ogni pescata). Quando la giochi, rubi TUTTE le piante piazzate nel giardino avversario e le sposti nel tuo!',
+    shortHint: 'Ruba tutte le piante dal giardino avversario!',
+    flavorText:
+      '«Ogni radice e ogni giglio obbediscono all’equazione aurea tracciata da Dasti.»',
+    copiesInDeck: 0,
+  },
+  raggio: {
+    id: 'raggio',
+    code: '21/23',
+    name: 'Il Raggio',
+    category: 'Elemento',
+    subtype: 'Fascio Solare',
+    badgeText: 'Colpo +1',
+    rarity: 'Non Comune',
+    effectTitle: 'Vampata Botanica',
+    ruleText:
+      'Colpisce una pianta avversaria non protetta (no Radice, Crosta, Membrana, Silicone o Placca): ne brucia Germoglio e Giglio (o il Bulbo se è nudo) e guadagni +1 PT.',
+    shortHint: 'Brucia crescita nemica non protetta (+1 PT).',
+    flavorText: '«Troppa luce in un solo punto trasforma il rigoglio in cenere dorata.»',
+    copiesInDeck: 2,
+  },
+  crosta: {
+    id: 'crosta',
+    code: '22/23',
+    name: 'La Crosta',
+    category: 'Elemento',
+    subtype: 'Corteccia Minerale',
+    badgeText: '+2 PT',
+    rarity: 'Comune',
+    effectTitle: 'Guscio di Terracotta',
+    ruleText:
+      'Si applica su una tua pianta in campo: aggiunge +2 PT e la protegge da Schiuma, Cadei, Bilancia e Il Raggio senza bloccarne la crescita (vulnerabile a Il Trapano).',
+    shortHint: 'Protegge una tua pianta (+2 PT) lasciandola crescere.',
+    flavorText: '«Terra indurita dal sole che abbraccia lo stelo come una corazza.»',
+    copiesInDeck: 3,
+  },
+  plug: {
+    id: 'plug',
+    code: '23/24',
+    name: 'Il Plug',
+    category: 'Oggetto',
+    subtype: 'Innesco Rapido',
+    badgeText: '+2 PT',
+    rarity: 'Non Comune',
+    effectTitle: 'Connessione Vitale',
+    ruleText:
+      'Resta davanti al tuo giardino: vale +2 PT e ti fa pescare subito 1 carta dal mazzo (può essere scollegato da Il Trapano).',
+    shortHint: '+2 PT davanti al giardino e pesca 1 carta.',
+    flavorText: '«Un innesto preciso collega la serra al battito vivo del sottobosco.»',
+    copiesInDeck: 2,
+  },
+  seme_eterno: {
+    id: 'seme_eterno',
+    code: '24/24',
+    name: 'Il Seme Eterno',
+    category: 'Ciclo del Bulbo',
+    subtype: 'Mitica Suprema · 1 su 100 Pescate',
+    badgeText: 'Genesi +9 PT',
+    rarity: 'Mitico',
+    effectTitle: 'Giglio Primordiale della Sintonia',
+    ruleText:
+      'La carta più rara del gioco (1 possibilità su 100 ad ogni pescata). Fa sbocciare istantaneamente un Giglio completo con Radice nel tuo giardino (+6 PT), aggiunge +3 PT bonus e ti fa pescare 2 carte!',
+    shortHint: 'Crea un Giglio radicato (+6 PT), +3 PT bonus e pesca 2 carte!',
+    flavorText:
+      '«Custodito nel cuore d’ambra della serra: dove cade, la terra fiorisce all’istante.»',
+    copiesInDeck: 0,
   },
 };
 
@@ -252,7 +404,25 @@ export const ALL_CARD_IDS: CardId[] = [
   'mario_dasti',
   'placca',
   'bilancia',
+  'cartongesso',
+  'gradiente',
+  'trapano',
+  'edificio',
+  'silicone',
+  'teorema_dasti',
+  'raggio',
+  'crosta',
+  'plug',
+  'seme_eterno',
 ];
+
+export const TEOREMA_DASTI_DRAW_PROBABILITY = 1 / 40;
+export const SEME_ETERNO_DRAW_PROBABILITY = 1 / 100;
+
+export const TOTAL_DECK_CARDS: number = ALL_CARD_IDS.reduce(
+  (sum, id) => sum + CARD_DEFINITIONS[id].copiesInDeck,
+  0
+);
 
 export function createShuffledDeck(): CardInstance[] {
   const deck: CardInstance[] = [];

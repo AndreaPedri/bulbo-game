@@ -6,9 +6,15 @@ type SoundKind =
   | 'shield'
   | 'foam'
   | 'action'
+  | 'zap'
+  | 'impact'
   | 'turn'
   | 'challenge'
   | 'coin'
+  | 'wheelTick'
+  | 'giftOpen'
+  | 'legendary'
+  | 'passUnlock'
   | 'victory'
   | 'error';
 
@@ -101,20 +107,17 @@ class BotanicalAudio {
 
     switch (kind) {
       case 'draw':
-        // Fruscio morbido di carta su feltro
         this.playFilteredNoise(ctx, 0, 0.09, 1700, 0.075);
         this.tone(ctx, 320, 0.02, 0.08, 'sine', 0.025, 420);
         break;
 
       case 'plant':
-        // Tocco caldo di legno/terra + nota morbida
         this.playFilteredNoise(ctx, 0, 0.06, 650, 0.06);
         this.tone(ctx, 196, 0, 0.16, 'triangle', 0.085, 164);
         this.tone(ctx, 293.66, 0.04, 0.22, 'sine', 0.055);
         break;
 
       case 'sprout':
-        // Arpeggio ascendente fresco
         this.playFilteredNoise(ctx, 0, 0.05, 2100, 0.035);
         this.tone(ctx, 392, 0, 0.16, 'sine', 0.055);
         this.tone(ctx, 493.88, 0.06, 0.18, 'sine', 0.055);
@@ -122,7 +125,6 @@ class BotanicalAudio {
         break;
 
       case 'bloom':
-        // Accordo luminoso di fioritura
         this.tone(ctx, 523.25, 0, 0.34, 'sine', 0.065);
         this.tone(ctx, 659.25, 0.05, 0.38, 'sine', 0.06);
         this.tone(ctx, 783.99, 0.11, 0.42, 'triangle', 0.055);
@@ -131,14 +133,12 @@ class BotanicalAudio {
         break;
 
       case 'shield':
-        // Risonanza cristallina protettiva
-        this.tone(ctx, 349.23, 0, 0.24, 'triangle', 0.05);
-        this.tone(ctx, 523.25, 0.05, 0.28, 'sine', 0.05);
-        this.tone(ctx, 880, 0.1, 0.32, 'sine', 0.03);
+        this.tone(ctx, 349.23, 0, 0.24, 'triangle', 0.055);
+        this.tone(ctx, 523.25, 0.05, 0.28, 'sine', 0.055);
+        this.tone(ctx, 880, 0.1, 0.34, 'sine', 0.035);
         break;
 
       case 'foam':
-        // Bolle leggere effervescenti
         this.playFilteredNoise(ctx, 0, 0.11, 2400, 0.05);
         this.tone(ctx, 480, 0.01, 0.08, 'sine', 0.045, 760);
         this.tone(ctx, 620, 0.07, 0.09, 'sine', 0.04, 940);
@@ -146,10 +146,23 @@ class BotanicalAudio {
         break;
 
       case 'action':
-        // Schiocco carta sul tavolo + accordo morbido
         this.playFilteredNoise(ctx, 0, 0.06, 1300, 0.065);
         this.tone(ctx, 440, 0.01, 0.14, 'triangle', 0.055);
         this.tone(ctx, 554.37, 0.06, 0.18, 'sine', 0.045);
+        break;
+
+      case 'zap':
+        this.playFilteredNoise(ctx, 0, 0.14, 2900, 0.075);
+        this.tone(ctx, 760, 0, 0.16, 'sawtooth', 0.045, 290);
+        this.tone(ctx, 1180, 0.04, 0.22, 'sine', 0.05, 520);
+        this.tone(ctx, 165, 0.06, 0.24, 'triangle', 0.075, 92);
+        break;
+
+      case 'impact':
+        this.playFilteredNoise(ctx, 0, 0.15, 540, 0.09);
+        this.tone(ctx, 146.83, 0, 0.26, 'triangle', 0.095, 74);
+        this.tone(ctx, 220, 0.03, 0.22, 'sine', 0.06, 110);
+        this.tone(ctx, 440, 0.08, 0.22, 'sine', 0.038);
         break;
 
       case 'turn':
@@ -158,15 +171,59 @@ class BotanicalAudio {
         break;
 
       case 'challenge':
-        // Campanello gentile per sfida ricevuta
         this.tone(ctx, 587.33, 0, 0.22, 'sine', 0.06);
         this.tone(ctx, 880, 0.11, 0.34, 'sine', 0.055);
         break;
 
       case 'coin':
-        // Tinnito dorato pulito per monete e acquisti
         this.tone(ctx, 987.77, 0, 0.14, 'sine', 0.055);
         this.tone(ctx, 1318.51, 0.06, 0.24, 'sine', 0.06);
+        break;
+
+      case 'wheelTick':
+        this.playFilteredNoise(ctx, 0, 0.024, 1950, 0.045);
+        this.tone(ctx, 640, 0, 0.03, 'triangle', 0.045, 420);
+        break;
+
+      case 'giftOpen':
+        this.playFilteredNoise(ctx, 0, 0.14, 2100, 0.06);
+        this.tone(ctx, 440, 0.02, 0.22, 'sine', 0.06);
+        this.tone(ctx, 554.37, 0.09, 0.26, 'sine', 0.06);
+        this.tone(ctx, 659.25, 0.16, 0.36, 'triangle', 0.065);
+        this.tone(ctx, 880, 0.24, 0.45, 'sine', 0.05);
+        break;
+
+      case 'legendary':
+        this.playFilteredNoise(ctx, 0, 0.22, 2400, 0.075);
+        this.tone(ctx, 220, 0, 0.36, 'triangle', 0.08, 196);
+        this.tone(ctx, 440, 0.04, 0.28, 'triangle', 0.07);
+        this.tone(ctx, 554.37, 0.12, 0.32, 'triangle', 0.07);
+        this.tone(ctx, 659.25, 0.2, 0.38, 'triangle', 0.07);
+        this.tone(ctx, 880, 0.3, 0.58, 'sine', 0.085);
+        this.tone(ctx, 1108.73, 0.42, 0.68, 'sine', 0.065);
+        this.tone(ctx, 1318.51, 0.54, 0.78, 'sine', 0.055);
+        break;
+
+      case 'passUnlock':
+        // Fase 1: risveglio profondo con tremore e soffio d'oro
+        this.playFilteredNoise(ctx, 0, 0.35, 1600, 0.09);
+        this.tone(ctx, 130.81, 0, 0.55, 'triangle', 0.1, 110);
+        this.tone(ctx, 261.63, 0.06, 0.4, 'triangle', 0.08);
+        this.tone(ctx, 329.63, 0.18, 0.42, 'triangle', 0.08);
+        this.tone(ctx, 392.0, 0.3, 0.46, 'triangle', 0.085);
+        // Fase 2: esplosione reale e ascesa arpeggiata
+        this.playFilteredNoise(ctx, 0.75, 0.28, 2800, 0.085);
+        this.tone(ctx, 196.0, 0.75, 0.55, 'triangle', 0.09);
+        this.tone(ctx, 523.25, 0.75, 0.62, 'sine', 0.095);
+        this.tone(ctx, 659.25, 0.88, 0.64, 'sine', 0.085);
+        this.tone(ctx, 783.99, 1.02, 0.7, 'triangle', 0.085);
+        this.tone(ctx, 987.77, 1.16, 0.78, 'sine', 0.075);
+        // Fase 3: accordo imperiale finale scintillante
+        this.tone(ctx, 523.25, 1.35, 1.05, 'triangle', 0.07);
+        this.tone(ctx, 783.99, 1.38, 1.05, 'sine', 0.065);
+        this.tone(ctx, 1046.5, 1.42, 1.15, 'sine', 0.075);
+        this.tone(ctx, 1318.51, 1.52, 1.05, 'sine', 0.055);
+        this.tone(ctx, 1567.98, 1.64, 1.1, 'sine', 0.045);
         break;
 
       case 'victory':

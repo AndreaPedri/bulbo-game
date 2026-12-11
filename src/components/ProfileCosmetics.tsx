@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import type { AvatarId, FrameId, TableItemId } from '../data/shop';
+import type {
+  AvatarId,
+  CardBackId,
+  FrameId,
+  PlayerCosmetics,
+  ProfileTitleId,
+  ShopItem,
+  TableItemId,
+  TableThemeId,
+} from '../data/shop';
+import { CardBack } from './GameCard';
 import { soundFX } from '../utils/sound';
 
 const PORTRAIT_MAP: Partial<Record<AvatarId, { src: string; alt: string }>> = {
@@ -34,6 +44,68 @@ export const CoinIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-
   </svg>
 );
 
+export function getTableThemeBackdropClass(themeId: TableThemeId): string {
+  switch (themeId) {
+    case 'noce_caldo':
+      return 'bg-[radial-gradient(circle_at_50%_30%,#4a2f1a_0%,#2b1a0d_72%,#170d06_100%)]';
+    case 'stagno_giada':
+      return 'bg-[radial-gradient(circle_at_50%_30%,#1e423e_0%,#132a28_72%,#0a1817_100%)]';
+    case 'serra_notturna':
+      return 'bg-[radial-gradient(circle_at_50%_26%,#21314b_0%,#131d2d_72%,#0a1019_100%)]';
+    case 'palazzo_oro':
+      return 'bg-[radial-gradient(circle_at_50%_28%,#4c3818_0%,#271d0d_70%,#130d05_100%)]';
+    case 'serra_imperiale':
+      return 'bg-[radial-gradient(circle_at_50%_26%,#1a4a32_0%,#0f2c1e_68%,#081710_100%)]';
+    case 'giardino_dorato':
+      return 'bg-[radial-gradient(circle_at_50%_24%,#4a3c16_0%,#1c3624_52%,#0c1710_100%)]';
+    default:
+      return 'bg-[radial-gradient(circle_at_50%_30%,#233627_0%,#162119_70%,#101812_100%)]';
+  }
+}
+
+export function getTableThemeSwatches(themeId: TableThemeId): {
+  bg: string;
+  accent: string;
+  border: string;
+} {
+  switch (themeId) {
+    case 'noce_caldo':
+      return { bg: '#3b2413', accent: '#c98842', border: '#87572b' };
+    case 'stagno_giada':
+      return { bg: '#1a3834', accent: '#6ec4b4', border: '#4b8f84' };
+    case 'serra_notturna':
+      return { bg: '#1b293f', accent: '#9cc8f5', border: '#5579a8' };
+    case 'palazzo_oro':
+      return { bg: '#3b2b12', accent: '#ffd76b', border: '#d9a43b' };
+    case 'serra_imperiale':
+      return { bg: '#123826', accent: '#6ef29e', border: '#f0c050' };
+    case 'giardino_dorato':
+      return { bg: '#2c2911', accent: '#ffe47a', border: '#6ef29e' };
+    default:
+      return { bg: '#1c2c20', accent: '#7bc468', border: '#4f7a44' };
+  }
+}
+
+export const TableThemeSwatch: React.FC<{ themeId: TableThemeId; compact?: boolean }> = ({
+  themeId,
+  compact = false,
+}) => {
+  const sw = getTableThemeSwatches(themeId);
+  return (
+    <div
+      className={`rounded-xl border-2 flex items-center justify-center relative overflow-hidden shadow-inner ${
+        compact ? 'w-11 h-11' : 'w-14 h-12'
+      }`}
+      style={{ backgroundColor: sw.bg, borderColor: sw.border }}
+    >
+      <div
+        className="w-6 h-4 rounded-sm opacity-75 border"
+        style={{ backgroundColor: sw.accent, borderColor: sw.border }}
+      />
+    </div>
+  );
+};
+
 interface ProfileAvatarProps {
   avatarId: AvatarId;
   frameId: FrameId;
@@ -66,6 +138,12 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
         return 'border-2 border-[#cf9452] ring-2 ring-[#452e18] bg-[#2a1d11] shadow-[0_0_10px_rgba(207,148,82,0.22)]';
       case 'giglio_reale':
         return 'border-2 border-[#fff0bd] ring-2 ring-[#e6b34d] bg-[#382714] shadow-[0_0_16px_rgba(255,240,189,0.4)]';
+      case 'corona_ambra':
+        return 'border-2 border-[#ffe37a] ring-2 ring-[#d9841c] bg-[#3d2509] shadow-[0_0_18px_rgba(255,204,77,0.5)]';
+      case 'corolla_pass':
+        return 'border-2 border-[#6ef29e] ring-2 ring-[#ffd257] bg-[#143020] shadow-[0_0_20px_rgba(110,242,158,0.5)]';
+      case 'aura_imperiale':
+        return 'border-2 border-[#ffe985] ring-2 ring-[#6ef29e] bg-[#1a2c16] shadow-[0_0_24px_rgba(255,230,102,0.65)]';
       default:
         return 'border-2 border-[#7d5b2e] bg-[#261b10]';
     }
@@ -89,9 +167,40 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
             <rect
               width="64"
               height="64"
-              fill={avatarId === 'bulbo_oro' ? '#3a2a14' : '#213624'}
+              fill={
+                avatarId === 'bulbo_oro'
+                  ? '#3a2a14'
+                  : avatarId === 'spirito_giglio'
+                  ? '#1a3536'
+                  : avatarId === 'maestro_bulbo'
+                  ? '#123020'
+                  : avatarId === 'imperatore_gigli'
+                  ? '#1b2614'
+                  : '#213624'
+              }
             />
-            {avatarId === 'bulbo_oro' ? (
+            {avatarId === 'imperatore_gigli' ? (
+              <>
+                <circle cx="32" cy="34" r="23" fill="#ffd257" opacity="0.22" />
+                <path d="M15 22 L21 10 L32 17 L43 10 L49 22 Z" fill="#ffe67a" stroke="#7d4a08" strokeWidth="1.5" />
+                <path d="M32 20 C24 28, 22 39, 32 49 C42 39, 40 28, 32 20 Z" fill="#fff8d6" stroke="#c98e1e" strokeWidth="1.6" />
+                <path d="M32 30 C20 27, 13 35, 18 44 C24 45, 29 38, 32 30 Z" fill="#6ef29e" stroke="#18472b" strokeWidth="1.3" />
+                <path d="M32 30 C44 27, 51 35, 46 44 C40 45, 35 38, 32 30 Z" fill="#6ef29e" stroke="#18472b" strokeWidth="1.3" />
+                <circle cx="32" cy="35" r="4.5" fill="#ffd257" />
+              </>
+            ) : avatarId === 'maestro_bulbo' ? (
+              <>
+                <circle cx="32" cy="34" r="21" fill="#6ef29e" opacity="0.18" />
+                <path d="M18 22 L24 12 L32 18 L40 12 L46 22 Z" fill="#ffd257" stroke="#6e440c" strokeWidth="1.5" />
+                <path
+                  d="M32 22 C39 30, 44 38, 41 47 C38 52, 26 52, 23 47 C20 38, 25 30, 32 22 Z"
+                  fill="#6ef29e"
+                  stroke="#18472b"
+                  strokeWidth="1.8"
+                />
+                <circle cx="32" cy="38" r="5.5" fill="#fff3b8" stroke="#c98e1e" strokeWidth="1.2" />
+              </>
+            ) : avatarId === 'bulbo_oro' ? (
               <>
                 <circle cx="32" cy="34" r="16" fill="#f7cf62" opacity="0.22" />
                 <path
@@ -101,6 +210,29 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
                   strokeWidth="2"
                 />
                 <path d="M32 16 Q35 10 38 12" fill="none" stroke="#85bd68" strokeWidth="2.5" strokeLinecap="round" />
+              </>
+            ) : avatarId === 'spirito_giglio' ? (
+              <>
+                <circle cx="32" cy="32" r="20" fill="#8ce8df" opacity="0.2" />
+                <path
+                  d="M32 14 C25 22, 24 32, 32 42 C40 32, 39 22, 32 14 Z"
+                  fill="#fff7db"
+                  stroke="#d6aa4e"
+                  strokeWidth="1.6"
+                />
+                <path
+                  d="M32 26 C21 24, 15 30, 19 38 C24 39, 29 34, 32 26 Z"
+                  fill="#bff5ee"
+                  stroke="#559e96"
+                  strokeWidth="1.4"
+                />
+                <path
+                  d="M32 26 C43 24, 49 30, 45 38 C40 39, 35 34, 32 26 Z"
+                  fill="#bff5ee"
+                  stroke="#559e96"
+                  strokeWidth="1.4"
+                />
+                <circle cx="32" cy="46" r="4" fill="#ffd257" />
               </>
             ) : (
               <>
@@ -157,7 +289,122 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
           <path d="M32 4 C32 8, 29 9, 27 8 C29 6, 30 4, 32 4 Z" fill="#fff3c4" stroke="#c99332" strokeWidth="1" />
         </svg>
       )}
+      {frameId === 'corona_ambra' && (
+        <svg
+          viewBox="0 0 48 48"
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1.5 w-[calc(100%+12px)] h-[calc(100%+12px)]"
+        >
+          <polygon points="24,0 26.5,5 24,7 21.5,5" fill="#ffd966" stroke="#8f530e" strokeWidth="0.9" />
+          <circle cx="6" cy="24" r="2.2" fill="#ffbe42" stroke="#8f530e" strokeWidth="0.8" />
+          <circle cx="42" cy="24" r="2.2" fill="#ffbe42" stroke="#8f530e" strokeWidth="0.8" />
+          <circle cx="24" cy="45" r="2" fill="#ffe899" />
+        </svg>
+      )}
+      {frameId === 'corolla_pass' && (
+        <svg
+          viewBox="0 0 48 48"
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1.5 w-[calc(100%+12px)] h-[calc(100%+12px)]"
+        >
+          <path d="M16 5 L20 0 L24 4 L28 0 L32 5 Z" fill="#ffd65c" stroke="#18472b" strokeWidth="0.9" />
+          <circle cx="6" cy="24" r="2.3" fill="#6ef29e" stroke="#18472b" strokeWidth="0.8" />
+          <circle cx="42" cy="24" r="2.3" fill="#6ef29e" stroke="#18472b" strokeWidth="0.8" />
+          <circle cx="24" cy="45" r="2.1" fill="#ffe685" />
+        </svg>
+      )}
+      {frameId === 'aura_imperiale' && (
+        <svg
+          viewBox="0 0 48 48"
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1.5 w-[calc(100%+12px)] h-[calc(100%+12px)]"
+        >
+          <path d="M14 5 L19 0 L24 4 L29 0 L34 5 Z" fill="#ffe875" stroke="#5e3a08" strokeWidth="0.9" />
+          <polygon points="4,24 8,21 8,27" fill="#6ef29e" />
+          <polygon points="44,24 40,21 40,27" fill="#6ef29e" />
+          <circle cx="24" cy="45" r="2.5" fill="#6ef29e" stroke="#ffe875" strokeWidth="1" />
+        </svg>
+      )}
     </div>
+  );
+};
+
+export const ShopItemPreview: React.FC<{
+  item: ShopItem;
+  equipped: PlayerCosmetics;
+}> = ({ item, equipped }) => {
+  switch (item.category) {
+    case 'frame':
+      return (
+        <ProfileAvatar avatarId={equipped.avatarId} frameId={item.id as FrameId} size="md" />
+      );
+    case 'avatar':
+      return (
+        <ProfileAvatar avatarId={item.id as AvatarId} frameId={equipped.frameId} size="md" />
+      );
+    case 'nameColor':
+      return (
+        <div
+          className="w-12 h-12 rounded-xl bg-[#131d16] border-2 flex items-center justify-center shadow-inner"
+          style={{ borderColor: item.hex }}
+        >
+          <span className="font-display font-bold text-base" style={{ color: item.hex }}>
+            Aa
+          </span>
+        </div>
+      );
+    case 'tableItem':
+      return item.id === 'none' ? (
+        <div className="w-12 h-12 rounded-xl border border-dashed border-[#8a6843] bg-[#2a1a0e] flex items-center justify-center text-sm text-[#9e805b]">
+          —
+        </div>
+      ) : (
+        <TableCompanion itemId={item.id as TableItemId} compact />
+      );
+    case 'cardBack':
+      return <CardBack compact backId={item.id as CardBackId} />;
+    case 'tableTheme':
+      return <TableThemeSwatch themeId={item.id as TableThemeId} compact />;
+    case 'title':
+      return (
+        <div className="px-2.5 py-1.5 rounded-lg bg-[#2e2011] border border-[#d4a448]/70 text-[#ffe08a] font-display font-bold text-[11px] leading-tight text-center max-w-[125px]">
+          {item.name}
+        </div>
+      );
+  }
+};
+
+export const TitleBadge: React.FC<{ titleId: ProfileTitleId; compact?: boolean }> = ({
+  titleId,
+  compact = false,
+}) => {
+  const label =
+    titleId === 'apprendista'
+      ? 'Apprendista dei Bulbi'
+      : titleId === 'custode_radici'
+      ? 'Custode delle Radici'
+      : titleId === 'alchimista_schiuma'
+      ? 'Alchimista della Schiuma'
+      : titleId === 'architetto_dasti'
+      ? 'Stratega Dastyano'
+      : titleId === 'signore_gigli'
+      ? 'Signore dei Gigli'
+      : titleId === 'custode_solstizio'
+      ? 'Custode del Solstizio'
+      : titleId === 'custode_pass'
+      ? 'Custode del Pass'
+      : titleId === 'sovrano_serra'
+      ? 'Sovrano della Serra'
+      : 'Leggenda di Sintonia';
+
+  return (
+    <span
+      className={`inline-block rounded-md bg-[#2c2112] border border-[#b8893f]/55 text-[#f7d88b] font-display font-semibold truncate ${
+        compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]'
+      }`}
+    >
+      {label}
+    </span>
   );
 };
 
@@ -314,6 +561,47 @@ export const TableCompanion: React.FC<TableCompanionProps> = ({
           </motion.g>
           <rect x="22.8" y="16" width="2.4" height="16" rx="1.2" fill="#3a2614" />
           <path d="M23 16 Q20 11 18 12 M25 16 Q28 11 30 12" fill="none" stroke="#3a2614" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      )}
+
+      {itemId === 'bonsai_oro' && (
+        <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true">
+          <path d="M13 33 L35 33 L32 41 L16 41 Z" fill="#9c5e2b" stroke="#3d210b" strokeWidth="1.5" />
+          <path d="M24 33 Q20 25 24 19 Q27 16 25 13" fill="none" stroke="#6e4422" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M23 24 Q16 21 15 18" fill="none" stroke="#6e4422" strokeWidth="2.2" strokeLinecap="round" />
+          <motion.g
+            animate={{ scale: [1, 1.04, 1] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ originX: '24px', originY: '16px' }}
+          >
+            <ellipse cx="15" cy="17" rx="6" ry="4" fill="#6ef29e" stroke="#1e5430" strokeWidth="1.2" />
+            <ellipse cx="26" cy="12" rx="8" ry="5" fill="#ffe066" stroke="#8c5b14" strokeWidth="1.3" />
+            <ellipse cx="32" cy="19" rx="5.5" ry="3.8" fill="#6ef29e" stroke="#1e5430" strokeWidth="1.2" />
+          </motion.g>
+        </svg>
+      )}
+
+      {itemId === 'fenice_botanica' && (
+        <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true">
+          <circle cx="24" cy="24" r="17" fill="#ffe066" opacity="0.16" />
+          <motion.g
+            animate={{ y: [-1.5, 2, -1.5] }}
+            transition={{ duration: 1.9, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            <motion.path
+              d="M22 22 C13 10, 6 15, 13 24 Z"
+              fill="#6ef29e"
+              stroke="#174728"
+              strokeWidth="1.3"
+              animate={{ rotate: [-6, 12, -6] }}
+              transition={{ duration: 0.45, repeat: Infinity, ease: 'easeInOut' }}
+              style={{ originX: '22px', originY: '22px' }}
+            />
+            <path d="M18 29 Q24 20 33 21 Q29 31 19 32 Z" fill="#ffe270" stroke="#7d4a08" strokeWidth="1.4" />
+            <circle cx="31" cy="20" r="4.5" fill="#ffe270" stroke="#7d4a08" strokeWidth="1.3" />
+            <polygon points="35,19 42,20 35,22" fill="#6ef29e" stroke="#174728" strokeWidth="1" />
+            <circle cx="32" cy="19" r="1.2" fill="#1c1309" />
+          </motion.g>
         </svg>
       )}
     </motion.button>

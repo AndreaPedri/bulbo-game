@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import {
   Award,
   BookOpen,
+  Building2,
   Layers,
   Library,
   LogOut,
+  Plug,
   RotateCcw,
   Shield,
   Sparkles,
@@ -14,6 +16,7 @@ import {
   Users,
   Volume2,
   VolumeX,
+  Wrench,
   X,
 } from 'lucide-react';
 import {
@@ -23,16 +26,21 @@ import {
   TARGET_SYNERGY_POINTS,
 } from './data/cards';
 import {
-  calculateMatchCoinsReward,
   DEFAULT_COSMETICS,
   getActionCoinReward,
+  getBulboPassLevel,
   getNameColorHex,
+  getTitleLabel,
   type ActionCoinVariant,
   type MatchCoinRewardBreakdown,
 } from './data/shop';
+import { AccountModal } from './components/AccountModal';
+import { BulboPassModal } from './components/BulboPassModal';
+import { BulboPassUnlockOverlay } from './components/BulboPassUnlockOverlay';
 import { CardArtwork } from './components/CardArtwork';
 import { CardPlayFX, type PlayFxPayload } from './components/CardPlayFX';
 import { CardBack, GameCard } from './components/GameCard';
+import { GiftRevealModal } from './components/GiftRevealModal';
 import {
   CardInspectModal,
   ChoiceActionModal,
@@ -45,15 +53,24 @@ import {
   MultiplayerModal,
 } from './components/MultiplayerUI';
 import { PlantSlot } from './components/PlantSlot';
-import { CoinIcon, ProfileAvatar, TableCompanion } from './components/ProfileCosmetics';
+import {
+  CoinIcon,
+  getTableThemeBackdropClass,
+  ProfileAvatar,
+  TableCompanion,
+} from './components/ProfileCosmetics';
 import { ProfileModal } from './components/ProfileModal';
 import { ShopModal } from './components/ShopModal';
+import { SocialModal } from './components/SocialModal';
 import { StartScene } from './components/StartScene';
-import { useMultiplayer } from './hooks/useMultiplayer';
-import { usePlayerProfile } from './hooks/usePlayerProfile';
-import { CardId, CardInstance, GameState, PlantStack } from './types/game';
+import { TeoremaDrawOverlay, type RareCardRevealId } from './components/TeoremaDrawOverlay';
+import { useMultiplayer, type SocialServerEvent } from './hooks/useMultiplayer';
+import { usePlayerProfile, type BulboPassUnlockSummary } from './hooks/usePlayerProfile';
+import type { OnlinePlayer } from './types/multiplayer';
+import { CardId, CardInstance, GameState, PlantStack, StructureTargetKind } from './types/game';
 import {
   applyTargetPlantForActor,
+  applyTargetStructureForActor,
   calculateScore,
   chooseAiDiscardUid,
   createInitialGameState,
@@ -61,6 +78,7 @@ import {
   endTurn,
   evaluateCardPlayability,
   executeSingleAiAction,
+  getBilanciaSwapTargets,
   getSchiumaTargets,
   initiatePlayerCardPlay,
   performDrawPhase,
@@ -85,21 +103,37 @@ export function App() {
   const [showGallery, setShowGallery] = useState(false);
   const [showMultiplayer, setShowMultiplayer] = useState(false);
   const [showShop, setShowShop] = useState(false);
+  const [showBulboPass, setShowBulboPass] = useState(false);
+  const [passUnlockOverlay, setPassUnlockOverlay] = useState<BulboPassUnlockSummary | null>(null);
   const [showProfile, setShowProfile] = useState(false);
+  const [showSocial, setShowSocial] = useState(false);
+  const [showAccounts, setShowAccounts] = useState(false);
   const [muted, setMuted] = useState(false);
   const [playFx, setPlayFx] = useState<PlayFxPayload | null>(null);
+  const [tableShake, setTableShake] = useState<{
+    id: number;
+    intensity: 'medium' | 'heavy';
+  } | null>(null);
+  const [isNarrowMobile, setIsNarrowMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+  const [rareCardReveal, setRareCardReveal] = useState<RareCardRevealId | null>(null);
   const [lastReward, setLastReward] = useState<MatchCoinRewardBreakdown | null>(null);
   const [playerDelta, setPlayerDelta] = useState<number | null>(null);
   const [opponentDelta, setOpponentDelta] = useState<number | null>(null);
   const [actionCoinToast, setActionCoinToast] = useState<{ id: number; amount: number } | null>(
     null
   );
+  const prefersReducedMotion = useReducedMotion();
   const fxTimerRef = React.useRef<number | null>(null);
+  const shakeTimerRef = React.useRef<number | null>(null);
   const playerDeltaTimerRef = React.useRef<number | null>(null);
   const opponentDeltaTimerRef = React.useRef<number | null>(null);
   const actionCoinTimerRef = React.useRef<number | null>(null);
   const prevPlayerScoreRef = React.useRef<number>(0);
   const prevOpponentScoreRef = React.useRef<number>(0);
+  const actionCoinsThisMatchRef = React.useRef<number>(0);
+  const prevPlayerHandSnapRef = React.useRef<{ matchKey: string; uids: string[] } | null>(null);
   const prevActionSnapRef = React.useRef<{
     matchKey: string;
     screen: ScreenMode;
@@ -116,39 +150,124 @@ export function App() {
 
   const profile = usePlayerProfile();
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsNarrowMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
   const triggerPlayFx = React.useCallback((cardId: CardId) => {
     if (fxTimerRef.current) {
       window.clearTimeout(fxTimerRef.current);
     }
     setPlayFx({ id: Date.now() + Math.random(), cardId });
+    const duration =
+      cardId === 'seme_eterno' ? 1850 : cardId === 'teorema_dasti' ? 1700 : 720;
     fxTimerRef.current = window.setTimeout(() => {
       setPlayFx(null);
-    }, 660);
+    }, duration);
+
+    const heavyShakeCards: CardId[] = [
+      'seme_eterno',
+      'teorema_dasti',
+      'trapano',
+      'raggio',
+      'edificio',
+      'cadei_dasti',
+      'mario_dasti',
+    ];
+    const mediumShakeCards: CardId[] = [
+      'giglio',
+      'crosta',
+      'cartongesso',
+      'placca',
+      'silicone',
+    ];
+    if (heavyShakeCards.includes(cardId) || mediumShakeCards.includes(cardId)) {
+      const intensity: 'medium' | 'heavy' = heavyShakeCards.includes(cardId)
+        ? 'heavy'
+        : 'medium';
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+      setTableShake({ id: Date.now() + Math.random(), intensity });
+      shakeTimerRef.current = window.setTimeout(() => {
+        setTableShake(null);
+      }, 420);
+    }
   }, []);
 
   useEffect(() => {
     return () => {
       if (fxTimerRef.current) window.clearTimeout(fxTimerRef.current);
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
       if (playerDeltaTimerRef.current) window.clearTimeout(playerDeltaTimerRef.current);
       if (opponentDeltaTimerRef.current) window.clearTimeout(opponentDeltaTimerRef.current);
       if (actionCoinTimerRef.current) window.clearTimeout(actionCoinTimerRef.current);
     };
   }, []);
 
-  const mp = useMultiplayer(profile.equipped, profile.bio, () => {
-    // Avvio automatico con animazione quando una sfida viene accettata
-    setShowMultiplayer(false);
-    setShowShop(false);
-    setShowProfile(false);
-    setShowRules(false);
-    setShowGallery(false);
-    setInspectCards(null);
-    setLastReward(null);
-    setMatchMode('MULTIPLAYER');
-    setDealtCount(0);
-    setScreen('DEALING');
-    soundFX.play('turn');
-  });
+  const handleIncomingSocialEvent = React.useCallback(
+    (event: SocialServerEvent) => {
+      if (event.type === 'social:friend_request') {
+        profile.receiveRemoteFriendRequest({
+          fromUsername: event.fromName,
+          fromAvatarId: event.fromProfile?.avatarId,
+          fromFrameId: event.fromProfile?.frameId,
+        });
+        soundFX.play('draw');
+      } else if (event.type === 'social:friend_responded') {
+        profile.receiveRemoteFriendResponse(event.fromName, event.accept);
+        if (event.accept) soundFX.play('sprout');
+      } else if (event.type === 'social:chat') {
+        profile.receiveRemoteChatMessage(event.fromName, event.text, event.sentAt);
+        soundFX.play('draw');
+      } else if (event.type === 'social:gift') {
+        profile.receiveRemoteGift({
+          fromUsername: event.fromName,
+          giftType: event.giftType,
+          itemCategory: event.itemCategory,
+          itemId: event.itemId,
+          coinsAmount: event.coinsAmount,
+          message: event.message,
+          createdAt: event.createdAt,
+        });
+        soundFX.play('bloom');
+      }
+    },
+    [
+      profile.receiveRemoteFriendRequest,
+      profile.receiveRemoteFriendResponse,
+      profile.receiveRemoteChatMessage,
+      profile.receiveRemoteGift,
+    ]
+  );
+
+  const mp = useMultiplayer(
+    profile.equipped,
+    profile.bio,
+    () => {
+      // Avvio automatico con animazione quando una sfida viene accettata
+      actionCoinsThisMatchRef.current = 0;
+      setShowMultiplayer(false);
+      setShowShop(false);
+      setShowBulboPass(false);
+      setShowProfile(false);
+      setShowSocial(false);
+      setShowAccounts(false);
+      setShowRules(false);
+      setShowGallery(false);
+      setInspectCards(null);
+      setLastReward(null);
+      setMatchMode('MULTIPLAYER');
+      setDealtCount(0);
+      setScreen('DEALING');
+      soundFX.play('turn');
+    },
+    profile.activeAccount?.username,
+    handleIncomingSocialEvent
+  );
 
   // Se l'avversario abbandona la partita multiplayer, torna alla lobby con avviso
   useEffect(() => {
@@ -231,6 +350,34 @@ export function App() {
       ? `mp_${mp.activeMatch.matchId}`
       : `solo_${soloMatchEpochRef.current}`;
 
+  // Animazione speciale quando il giocatore trova Il Seme Eterno (1 su 67) o Il Teorema di Dasti (1 su 30)
+  useEffect(() => {
+    if (screen !== 'PLAYING') {
+      prevPlayerHandSnapRef.current = null;
+      setRareCardReveal(null);
+      return;
+    }
+
+    const currentUids = gameState.player.hand.map((c) => c.uid);
+    const prev = prevPlayerHandSnapRef.current;
+
+    if (prev && prev.matchKey === currentMatchKey) {
+      const newlyDrawnRare =
+        gameState.player.hand.find(
+          (c) => c.cardId === 'seme_eterno' && !prev.uids.includes(c.uid)
+        ) ??
+        gameState.player.hand.find(
+          (c) => c.cardId === 'teorema_dasti' && !prev.uids.includes(c.uid)
+        );
+      if (newlyDrawnRare) {
+        soundFX.play('legendary');
+        setRareCardReveal(newlyDrawnRare.cardId as RareCardRevealId);
+      }
+    }
+
+    prevPlayerHandSnapRef.current = { matchKey: currentMatchKey, uids: currentUids };
+  }, [screen, currentMatchKey, gameState.player.hand]);
+
   useEffect(() => {
     if (screen !== 'PLAYING') {
       prevActionSnapRef.current = null;
@@ -287,6 +434,7 @@ export function App() {
           }
 
           const earned = getActionCoinReward(playedCard.cardId, variant);
+          actionCoinsThisMatchRef.current += earned;
           addCoins(earned);
           if (actionCoinTimerRef.current) {
             window.clearTimeout(actionCoinTimerRef.current);
@@ -329,20 +477,32 @@ export function App() {
 
     if (rewardedMatchRef.current !== currentMatchKey) {
       rewardedMatchRef.current = currentMatchKey;
-      const lilyCount = gameState.player.plants.filter((p) => Boolean(p.lilyCard)).length;
-      const reward = calculateMatchCoinsReward(gameState.winner, playerScore.total, lilyCount);
-      recordMatchOutcome(gameState.winner === 'player', reward.total);
+      const summary = recordMatchOutcome(gameState.winner);
+      const actionCoins = actionCoinsThisMatchRef.current;
+      const reward: MatchCoinRewardBreakdown = {
+        winner: gameState.winner,
+        actionCoins,
+        outcomeDelta: summary.outcomeDelta,
+        netMatchDelta: actionCoins + summary.outcomeDelta,
+        balanceBeforeEnd: summary.balanceBeforeEnd,
+        finalBalance: summary.finalBalance,
+        passXpGained: summary.passXpGained,
+        prevPassLevel: summary.prevPassLevel,
+        newPassLevel: summary.newPassLevel,
+      };
       setLastReward(reward);
-      soundFX.play('victory');
-      window.setTimeout(() => soundFX.play('coin'), 380);
+      if (gameState.winner === 'player') {
+        soundFX.play('victory');
+        window.setTimeout(() => soundFX.play('coin'), 380);
+      } else {
+        soundFX.play('turn');
+      }
     }
   }, [
     gameState.status,
     gameState.winner,
-    gameState.player.plants,
     screen,
     currentMatchKey,
-    playerScore.total,
     recordMatchOutcome,
   ]);
 
@@ -356,11 +516,23 @@ export function App() {
     if (topCard && topCard.uid !== lastSeenMpDiscardRef.current) {
       lastSeenMpDiscardRef.current = topCard.uid;
       if (gameState.currentTurn === 'ai') {
-        if (topCard.cardId === 'giglio') soundFX.play('bloom');
+        if (topCard.cardId === 'teorema_dasti' || topCard.cardId === 'seme_eterno') {
+          soundFX.play('legendary');
+        } else if (topCard.cardId === 'giglio') soundFX.play('bloom');
         else if (topCard.cardId === 'schiuma') soundFX.play('foam');
-        else if (topCard.cardId === 'membrana' || topCard.cardId === 'placca')
+        else if (topCard.cardId === 'raggio' || topCard.cardId === 'trapano' || topCard.cardId === 'plug') {
+          soundFX.play('zap');
+        } else if (topCard.cardId === 'edificio' || topCard.cardId === 'cadei_dasti') {
+          soundFX.play('impact');
+        } else if (
+          topCard.cardId === 'membrana' ||
+          topCard.cardId === 'placca' ||
+          topCard.cardId === 'cartongesso' ||
+          topCard.cardId === 'silicone' ||
+          topCard.cardId === 'crosta'
+        ) {
           soundFX.play('shield');
-        else soundFX.play('action');
+        } else soundFX.play('action');
         triggerPlayFx(topCard.cardId);
       }
     }
@@ -395,13 +567,29 @@ export function App() {
               (c) => !nextState.ai.hand.some((nc) => nc.uid === c.uid)
             );
             if (playedCard) {
-              if (playedCard.cardId === 'giglio') soundFX.play('bloom');
+              if (playedCard.cardId === 'teorema_dasti' || playedCard.cardId === 'seme_eterno') {
+                soundFX.play('legendary');
+              } else if (playedCard.cardId === 'giglio') soundFX.play('bloom');
               else if (playedCard.cardId === 'germoglio') soundFX.play('sprout');
               else if (playedCard.cardId === 'bulbo') soundFX.play('plant');
               else if (
+                playedCard.cardId === 'raggio' ||
+                playedCard.cardId === 'trapano' ||
+                playedCard.cardId === 'plug'
+              ) {
+                soundFX.play('zap');
+              } else if (
+                playedCard.cardId === 'edificio' ||
+                playedCard.cardId === 'cadei_dasti'
+              ) {
+                soundFX.play('impact');
+              } else if (
                 playedCard.cardId === 'membrana' ||
                 playedCard.cardId === 'placca' ||
-                playedCard.cardId === 'radice'
+                playedCard.cardId === 'radice' ||
+                playedCard.cardId === 'cartongesso' ||
+                playedCard.cardId === 'silicone' ||
+                playedCard.cardId === 'crosta'
               ) {
                 soundFX.play('shield');
               } else if (playedCard.cardId === 'schiuma') {
@@ -453,11 +641,15 @@ export function App() {
 
   const startSoloDeal = () => {
     soloMatchEpochRef.current += 1;
+    actionCoinsThisMatchRef.current = 0;
     setLastReward(null);
     setActionCoinToast(null);
     setInspectCards(null);
     setShowShop(false);
+    setShowBulboPass(false);
     setShowProfile(false);
+    setShowSocial(false);
+    setShowAccounts(false);
     setMatchMode('SOLO');
     setSoloState(createInitialGameState());
     setDealtCount(0);
@@ -473,7 +665,10 @@ export function App() {
     setActionCoinToast(null);
     setInspectCards(null);
     setShowShop(false);
+    setShowBulboPass(false);
     setShowProfile(false);
+    setShowSocial(false);
+    setShowAccounts(false);
     setShowRules(false);
     setShowGallery(false);
     setShowMultiplayer(false);
@@ -576,16 +771,35 @@ export function App() {
       return;
     }
 
-    if (card.cardId === 'bulbo') soundFX.play('plant');
+    if (card.cardId === 'teorema_dasti' || card.cardId === 'seme_eterno') {
+      soundFX.play('legendary');
+    } else if (card.cardId === 'bulbo') soundFX.play('plant');
     else if (card.cardId === 'giglio') soundFX.play('bloom');
-    else if (card.cardId === 'placca' || card.cardId === 'membrana') soundFX.play('shield');
-    else if (card.cardId === 'schiuma') soundFX.play('foam');
+    else if (card.cardId === 'plug' || card.cardId === 'raggio' || card.cardId === 'trapano') {
+      soundFX.play('zap');
+    } else if (card.cardId === 'edificio') {
+      soundFX.play('impact');
+    } else if (
+      card.cardId === 'placca' ||
+      card.cardId === 'membrana' ||
+      card.cardId === 'cartongesso' ||
+      card.cardId === 'silicone' ||
+      card.cardId === 'crosta'
+    ) {
+      soundFX.play('shield');
+    } else if (card.cardId === 'schiuma') soundFX.play('foam');
     else soundFX.play('action');
 
     const immediateCards: CardId[] = [
       'bulbo',
       'piano_dastyano',
       'placca',
+      'cartongesso',
+      'edificio',
+      'gradiente',
+      'plug',
+      'teorema_dasti',
+      'seme_eterno',
       'dasti',
       'cadei',
       'mario_dasti',
@@ -630,6 +844,15 @@ export function App() {
     } else if (pt.type === 'PLACE_MEMBRANA') {
       soundFX.play('shield');
       triggerPlayFx('membrana');
+    } else if (pt.type === 'PLACE_SILICONE') {
+      soundFX.play('shield');
+      triggerPlayFx('silicone');
+    } else if (pt.type === 'PLACE_CROSTA') {
+      soundFX.play('shield');
+      triggerPlayFx('crosta');
+    } else if (pt.type === 'RAGGIO_TARGET') {
+      soundFX.play('zap');
+      triggerPlayFx('raggio');
     } else if (pt.type === 'PLACE_SPROUT') {
       soundFX.play('sprout');
       triggerPlayFx('germoglio');
@@ -639,6 +862,9 @@ export function App() {
     } else if (pt.type === 'SCHIUMA_TARGET') {
       soundFX.play('foam');
       triggerPlayFx('schiuma');
+    } else if (pt.type === 'TRAPANO_TARGET') {
+      soundFX.play('zap');
+      triggerPlayFx('trapano');
     } else if (pt.type === 'BILANCIA_SWAP_ENEMY') {
       soundFX.play('action');
       triggerPlayFx('bilancia');
@@ -653,30 +879,56 @@ export function App() {
     }
   };
 
+  const handleStructureSelectTarget = (structureKind: StructureTargetKind) => {
+    const pt = gameState.pendingTargeting;
+    if (!pt || pt.type !== 'TRAPANO_TARGET') return;
+    soundFX.play('zap');
+    triggerPlayFx('trapano');
+    if (matchMode === 'MULTIPLAYER') {
+      mp.sendMatchAction({ type: 'mp:target_structure', structureKind });
+    } else {
+      setSoloState((prev) => applyTargetStructureForActor(prev, 'player', structureKind));
+    }
+  };
+
   const inspectPlantStack = (plant: PlantStack) => {
     const ids: CardId[] = [];
     if (plant.lilyCard) ids.push('giglio');
     if (plant.sproutCard) ids.push('germoglio');
     ids.push('bulbo');
     if (plant.rootCard) ids.push('radice');
+    if (plant.crustCard) ids.push('crosta');
     if (plant.membraneCard) ids.push('membrana');
+    if (plant.siliconeCard) ids.push('silicone');
     setInspectCards(ids);
   };
 
   const isPlantValidTarget = (plantId: string, owner: 'player' | 'ai'): boolean => {
     const pt = gameState.pendingTargeting;
     if (!pt) return false;
-    if (pt.type === 'PLACE_ROOT' || pt.type === 'PLACE_SPROUT' || pt.type === 'PLACE_LILY') {
+    if (
+      pt.type === 'PLACE_ROOT' ||
+      pt.type === 'PLACE_SPROUT' ||
+      pt.type === 'PLACE_LILY' ||
+      pt.type === 'PLACE_SILICONE' ||
+      pt.type === 'PLACE_CROSTA'
+    ) {
       return owner === 'player' && pt.validPlantIds.includes(plantId);
     }
     if (pt.type === 'PLACE_MEMBRANA') {
       return pt.validPlantIds.includes(plantId);
+    }
+    if (pt.type === 'RAGGIO_TARGET') {
+      return owner === 'ai' && pt.validEnemyPlantIds.includes(plantId);
     }
     if (pt.type === 'SCHIUMA_TARGET') {
       return (
         pt.validMembranePlantIds.includes(plantId) ||
         (owner === 'ai' && pt.validSproutPlantIds.includes(plantId))
       );
+    }
+    if (pt.type === 'TRAPANO_TARGET') {
+      return owner === 'ai' && pt.validEnemyPlantIds.includes(plantId);
     }
     if (pt.type === 'CADEI_STEAL_SPROUT') {
       return owner === 'ai' && pt.validEnemyPlantIds.includes(plantId);
@@ -707,7 +959,12 @@ export function App() {
       showGallery ||
       showMultiplayer ||
       showShop ||
+      showBulboPass ||
+      Boolean(passUnlockOverlay) ||
       showProfile ||
+      showSocial ||
+      showAccounts ||
+      profile.pendingGifts.length > 0 ||
       inspectCards ||
       gameState.pendingChoice
     ) {
@@ -754,7 +1011,12 @@ export function App() {
     showGallery,
     showMultiplayer,
     showShop,
+    showBulboPass,
+    passUnlockOverlay,
     showProfile,
+    showSocial,
+    showAccounts,
+    profile.pendingGifts.length,
     inspectCards,
     matchMode,
     mp,
@@ -773,7 +1035,13 @@ export function App() {
 
   const simpleStepHint = (() => {
     if (screen === 'DEALING') return 'Pronti…';
-    if (gameState.pendingTargeting) return 'Scegli una pianta!';
+    if (gameState.pendingTargeting) {
+      if (gameState.pendingTargeting.type === 'TRAPANO_TARGET') return 'Scegli cosa forare!';
+      if (gameState.pendingTargeting.type === 'PLACE_SILICONE') return 'Sigilla una tua pianta!';
+      if (gameState.pendingTargeting.type === 'PLACE_CROSTA') return 'Rivesti una tua pianta!';
+      if (gameState.pendingTargeting.type === 'RAGGIO_TARGET') return 'Colpisci una pianta nemica!';
+      return 'Scegli una pianta!';
+    }
     if (mustDiscard) {
       const extra = gameState.player.hand.length - MAX_HAND_SIZE;
       return `Scarta ${extra} ${extra === 1 ? 'carta' : 'carte'}`;
@@ -781,8 +1049,8 @@ export function App() {
     if (gameState.currentTurn === 'ai') {
       return matchMode === 'MULTIPLAYER' ? `Turno di ${opponentLabel}` : 'Turno avversario';
     }
-    if (gameState.phase === 'DRAW') return 'Tocca il mazzo';
-    if (gameState.actionsRemaining === 0) return 'Fine turno!';
+    if (gameState.phase === 'DRAW') return 'Pesca una carta';
+    if (gameState.actionsRemaining === 0) return 'Termina il turno';
     if (
       gameState.player.plants.length === 0 &&
       gameState.player.hand.some((c) => c.cardId === 'bulbo')
@@ -792,6 +1060,227 @@ export function App() {
     return 'Gioca una carta';
   })();
 
+  const activeDisplayName = profile.activeAccount?.username || mp.playerName || 'Giardiniere';
+  const nextPendingGift = profile.pendingGifts[0] ?? null;
+
+  const handleRenamePlayerEverywhere = (nextName: string) => {
+    const res = profile.renameActiveUsername(nextName);
+    if (res.ok) {
+      mp.renamePlayer(nextName);
+    }
+    return res;
+  };
+
+  const handleSendFriendRequest = (targetUsername: string) => {
+    const res = profile.sendFriendRequest(targetUsername, mp.otherPlayers);
+    if (res.ok && res.remoteTarget && mp.connected) {
+      mp.sendSocialFriendRequest({
+        toId: res.remoteTarget.id,
+        toName: res.remoteTarget.name,
+      });
+    }
+    return { ok: res.ok, error: res.error };
+  };
+
+  const handleAddOnlineFriend = (player: OnlinePlayer) => {
+    if (!profile.isLoggedIn) {
+      setShowMultiplayer(false);
+      setShowAccounts(true);
+      return;
+    }
+    const res = profile.sendFriendRequest(player.name, mp.otherPlayers);
+    if (res.ok && mp.connected) {
+      mp.sendSocialFriendRequest({ toId: player.id, toName: player.name });
+      soundFX.play('sprout');
+    }
+  };
+
+  const handleRespondFriendRequest = (requestId: string, accept: boolean) => {
+    const info = profile.respondFriendRequest(requestId, accept);
+    if (info && mp.connected) {
+      mp.sendSocialFriendRespond(info.peerUsername, info.accept);
+    }
+  };
+
+  const handleSendChatMessage = (peerUsername: string, text: string) => {
+    const res = profile.sendChatMessage(peerUsername, text);
+    if (res.ok && res.text && mp.connected) {
+      mp.sendSocialChat(res.peerUsername || peerUsername, res.text);
+    }
+  };
+
+  const handleSendGift = (params: {
+    toUsername: string;
+    giftType: 'item' | 'coins';
+    itemCategory?: import('./data/shop').ShopCategory;
+    itemId?: string;
+    coinsAmount?: number;
+    message: string;
+  }) => {
+    const res = profile.sendGiftToFriend(params);
+    if (res.ok && res.toUsername && mp.connected) {
+      mp.sendSocialGift({
+        toName: res.toUsername,
+        giftType: params.giftType,
+        itemCategory: params.itemCategory,
+        itemId: params.itemId,
+        coinsAmount: params.coinsAmount,
+        message: res.cleanMessage || params.message,
+      });
+    }
+    return { ok: res.ok, error: res.error };
+  };
+
+  const sharedModals = (
+    <>
+      <ChallengeNotifications
+        challenges={mp.incomingChallenges}
+        onRespond={mp.respondChallenge}
+      />
+
+      {showMultiplayer && (
+        <MultiplayerModal
+          connected={mp.connected}
+          backendStatus={mp.backendStatus}
+          playerName={activeDisplayName}
+          bio={profile.bio}
+          equipped={profile.equipped}
+          otherPlayers={mp.otherPlayers}
+          sentChallenge={mp.sentChallenge}
+          notice={mp.notice}
+          friends={profile.friends}
+          outgoingRequests={profile.outgoingRequests}
+          onAddFriend={handleAddOnlineFriend}
+          onClearNotice={mp.clearNotice}
+          onSendChallenge={mp.sendChallenge}
+          onCancelChallenge={mp.cancelChallenge}
+          onClose={() => setShowMultiplayer(false)}
+        />
+      )}
+
+      {showProfile && (
+        <ProfileModal
+          playerName={activeDisplayName}
+          bio={profile.bio}
+          coins={profile.coins}
+          gamesPlayed={profile.gamesPlayed}
+          wins={profile.wins}
+          losses={profile.losses}
+          equipped={profile.equipped}
+          isUnlocked={profile.isUnlocked}
+          onRename={handleRenamePlayerEverywhere}
+          onSaveBio={profile.setBio}
+          onEquip={profile.equipItem}
+          onOpenShop={() => {
+            setShowProfile(false);
+            setShowShop(true);
+          }}
+          onClose={() => setShowProfile(false)}
+        />
+      )}
+
+      {showSocial && profile.isLoggedIn && (
+        <SocialModal
+          activeUsername={activeDisplayName}
+          coins={profile.coins}
+          unlockedKeys={profile.unlockedKeys}
+          friends={profile.friends}
+          incomingRequests={profile.incomingRequests}
+          outgoingRequests={profile.outgoingRequests}
+          chatsByPeer={profile.chatsByPeer}
+          onlinePlayers={mp.otherPlayers}
+          onSendFriendRequest={handleSendFriendRequest}
+          onRespondFriendRequest={handleRespondFriendRequest}
+          onRemoveFriend={profile.removeFriend}
+          onMarkChatRead={profile.markChatRead}
+          onSendMessage={handleSendChatMessage}
+          onSendGift={handleSendGift}
+          onClose={() => setShowSocial(false)}
+        />
+      )}
+
+      {showAccounts && (
+        <AccountModal
+          isLoggedIn={profile.isLoggedIn}
+          localAccountSummary={profile.localAccountSummary}
+          onLogin={(u, p) => {
+            const res = profile.loginAccount(u, p);
+            if (res.ok) setShowAccounts(false);
+            return res;
+          }}
+          onRegister={(params) => {
+            const res = profile.registerAccount(params);
+            if (res.ok) setShowAccounts(false);
+            return res;
+          }}
+          onLogout={profile.logoutAccount}
+          onClose={() => setShowAccounts(false)}
+        />
+      )}
+
+      {showShop && (
+        <ShopModal
+          coins={profile.coins}
+          playerName={activeDisplayName}
+          bio={profile.bio}
+          equipped={profile.equipped}
+          isUnlocked={profile.isUnlocked}
+          isEquipped={profile.isEquipped}
+          onBuyAndEquip={profile.buyAndEquip}
+          onEquip={profile.equipItem}
+          onPurchaseCrateSpin={profile.purchaseMysteryCrateSpin}
+          onClose={() => setShowShop(false)}
+        />
+      )}
+
+      {showBulboPass && (
+        <BulboPassModal
+          coins={profile.coins}
+          bulboPass={profile.bulboPass}
+          equipped={profile.equipped}
+          onUnlockPass={() => {
+            const res = profile.purchaseBulboPass();
+            if (res.ok) {
+              soundFX.play('passUnlock');
+              setPassUnlockOverlay(res);
+            } else {
+              soundFX.play('error');
+            }
+          }}
+          onClaimLevel={profile.claimBulboPassLevel}
+          onClaimAll={profile.claimAllBulboPassLevels}
+          onClose={() => setShowBulboPass(false)}
+        />
+      )}
+
+      {inspectCards && (
+        <CardInspectModal cards={inspectCards} onClose={() => setInspectCards(null)} />
+      )}
+
+      {showRules && <RulesModal onClose={() => setShowRules(false)} />}
+
+      {showGallery && (
+        <DeckGalleryModal
+          onSelectInspect={(id) => setInspectCards([id])}
+          onClose={() => setShowGallery(false)}
+        />
+      )}
+
+      {nextPendingGift && !showShop && !showBulboPass && !showAccounts && screen === 'START' && (
+        <GiftRevealModal
+          gift={nextPendingGift}
+          equipped={profile.equipped}
+          onClaim={profile.claimPendingGift}
+        />
+      )}
+
+      <BulboPassUnlockOverlay
+        summary={passUnlockOverlay}
+        onClose={() => setPassUnlockOverlay(null)}
+      />
+    </>
+  );
+
   // =========================================================================
   // SCHERMATA INIZIALE CON MARIO & DASTI ANIMATI IN 2D
   // =========================================================================
@@ -800,96 +1289,39 @@ export function App() {
       <>
         <StartScene
           coins={profile.coins}
-          playerName={mp.playerName}
+          playerName={activeDisplayName}
           bio={profile.bio}
           equipped={profile.equipped}
+          isLoggedIn={profile.isLoggedIn}
           onlineCount={mp.otherPlayers.length}
+          socialUnreadCount={profile.socialUnreadCount}
+          bulboPassLevel={getBulboPassLevel(profile.bulboPass.xp)}
+          bulboPassUnlocked={profile.bulboPass.unlocked}
+          passUnclaimedCount={profile.passUnclaimedCount}
           notice={mp.notice}
           onPlaySolo={startSoloDeal}
           onOpenMultiplayer={() => setShowMultiplayer(true)}
-          onOpenShop={() => setShowShop(true)}
-          onOpenProfile={() => setShowProfile(true)}
+          onOpenSocial={() => {
+            if (!profile.isLoggedIn) setShowAccounts(true);
+            else setShowSocial(true);
+          }}
+          onOpenShop={() => {
+            if (!profile.isLoggedIn) setShowAccounts(true);
+            else setShowShop(true);
+          }}
+          onOpenBulboPass={() => {
+            if (!profile.isLoggedIn) setShowAccounts(true);
+            else setShowBulboPass(true);
+          }}
+          onOpenProfile={() => {
+            if (!profile.isLoggedIn) setShowAccounts(true);
+            else setShowProfile(true);
+          }}
+          onOpenAccounts={() => setShowAccounts(true)}
           onOpenRules={() => setShowRules(true)}
           onOpenGallery={() => setShowGallery(true)}
         />
-
-        <ChallengeNotifications
-          challenges={mp.incomingChallenges}
-          onRespond={mp.respondChallenge}
-        />
-
-        {showShop && (
-          <ShopModal
-            coins={profile.coins}
-            playerName={mp.playerName}
-            bio={profile.bio}
-            equipped={profile.equipped}
-            isUnlocked={profile.isUnlocked}
-            isEquipped={profile.isEquipped}
-            onBuyAndEquip={profile.buyAndEquip}
-            onEquip={profile.equipItem}
-            onOpenProfile={() => {
-              setShowShop(false);
-              setShowProfile(true);
-            }}
-            onClose={() => setShowShop(false)}
-          />
-        )}
-
-        {showProfile && (
-          <ProfileModal
-            playerName={mp.playerName}
-            bio={profile.bio}
-            coins={profile.coins}
-            gamesPlayed={profile.gamesPlayed}
-            wins={profile.wins}
-            equipped={profile.equipped}
-            isUnlocked={profile.isUnlocked}
-            onRename={mp.renamePlayer}
-            onSaveBio={profile.setBio}
-            onEquip={profile.equipItem}
-            onOpenShop={() => {
-              setShowProfile(false);
-              setShowShop(true);
-            }}
-            onClose={() => setShowProfile(false)}
-          />
-        )}
-
-        {showMultiplayer && (
-          <MultiplayerModal
-            connected={mp.connected}
-            playerName={mp.playerName}
-            bio={profile.bio}
-            equipped={profile.equipped}
-            otherPlayers={mp.otherPlayers}
-            sentChallenge={mp.sentChallenge}
-            notice={mp.notice}
-            onClearNotice={mp.clearNotice}
-            onOpenProfile={() => {
-              setShowMultiplayer(false);
-              setShowProfile(true);
-            }}
-            onOpenShop={() => {
-              setShowMultiplayer(false);
-              setShowShop(true);
-            }}
-            onSendChallenge={mp.sendChallenge}
-            onCancelChallenge={mp.cancelChallenge}
-            onClose={() => setShowMultiplayer(false)}
-          />
-        )}
-
-        {showRules && <RulesModal onClose={() => setShowRules(false)} />}
-        {showGallery && (
-          <DeckGalleryModal
-            onSelectInspect={(id) => setInspectCards([id])}
-            onClose={() => setShowGallery(false)}
-          />
-        )}
-        {inspectCards && (
-          <CardInspectModal cards={inspectCards} onClose={() => setInspectCards(null)} />
-        )}
+        {sharedModals}
       </>
     );
   }
@@ -898,7 +1330,11 @@ export function App() {
   // TAVOLO DA GIOCO PULITO, DINAMICO E MINIMALE
   // =========================================================================
   return (
-    <div className="relative min-h-screen flex flex-col bg-[radial-gradient(circle_at_50%_30%,#233627_0%,#162119_70%,#101812_100%)] text-[#f6efe0] selection:bg-[#d99b26]/30">
+    <div
+      className={`relative min-h-screen flex flex-col text-[#f6efe0] selection:bg-[#d99b26]/30 ${getTableThemeBackdropClass(
+        profile.equipped.tableThemeId
+      )}`}
+    >
       <img
         src="/src/assets/images/botanical_table_backdrop_1796918927746.jpg"
         alt=""
@@ -906,16 +1342,17 @@ export function App() {
         className="pointer-events-none fixed inset-0 w-full h-full object-cover opacity-[0.11]"
       />
       {/* TOP BAR PULITA */}
-      <header className="relative z-10 flex items-center justify-between gap-4 sm:gap-8 px-4 sm:px-8 py-3 bg-[#17120c]/80 border-b border-[#b8893f]/25 backdrop-blur-xs">
-        <span className="font-display font-bold text-base sm:text-xl text-[#f7dca1] whitespace-nowrap shrink-0">
+      <header className="relative z-10 flex items-center justify-between gap-1.5 sm:gap-6 px-2.5 sm:px-8 py-2 sm:py-2.5 bg-[#17120c]/85 border-b border-[#b8893f]/25 backdrop-blur-xs">
+        <span className="font-display font-bold text-[13px] sm:text-xl text-[#f7dca1] whitespace-nowrap shrink-0">
           Gioco dei Bulbi
         </span>
 
-        <nav className="flex items-center gap-3.5 sm:gap-6 text-xs sm:text-sm text-[#e6d5b8]">
+        <nav className="flex items-center gap-0.5 sm:gap-5 text-xs sm:text-sm text-[#e6d5b8]">
           <button
             type="button"
             onClick={() => setShowRules(true)}
-            className="inline-flex items-center gap-1.5 hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label="Regole"
+            className="min-w-[36px] sm:min-w-[40px] min-h-[40px] px-1.5 sm:px-2 inline-flex items-center justify-center gap-1.5 hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <BookOpen className="w-4 h-4" />
             <span className="hidden md:inline">Regole</span>
@@ -923,7 +1360,8 @@ export function App() {
           <button
             type="button"
             onClick={() => setShowGallery(true)}
-            className="inline-flex items-center gap-1.5 hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label="Carte"
+            className="min-w-[36px] sm:min-w-[40px] min-h-[40px] px-1.5 sm:px-2 inline-flex items-center justify-center gap-1.5 hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Library className="w-4 h-4" />
             <span className="hidden md:inline">Carte</span>
@@ -933,7 +1371,8 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setShowMultiplayer(true)}
-                className="inline-flex items-center gap-1.5 hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label="Giocatori online"
+                className="min-w-[36px] sm:min-w-[40px] min-h-[40px] px-1.5 sm:px-2 inline-flex items-center justify-center gap-1.5 hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Users className="w-4 h-4" />
                 <span className="hidden sm:inline">
@@ -943,7 +1382,8 @@ export function App() {
               <button
                 type="button"
                 onClick={startSoloDeal}
-                className="inline-flex items-center gap-1.5 hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label="Ricomincia"
+                className="min-w-[36px] sm:min-w-[40px] min-h-[40px] px-1.5 sm:px-2 inline-flex items-center justify-center gap-1.5 hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span className="hidden sm:inline">Ricomincia</span>
@@ -953,16 +1393,35 @@ export function App() {
           <button
             type="button"
             onClick={matchMode === 'MULTIPLAYER' ? handleLeaveOrRestart : handleExitToMenu}
-            className="inline-flex items-center gap-1.5 hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label="Esci"
+            className="min-w-[36px] min-h-[40px] px-1.5 sm:px-2 inline-flex items-center justify-center gap-1 hover:text-[#f7dca1] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
-            <span>Esci</span>
+            <span className="hidden sm:inline">Esci</span>
           </button>
         </nav>
 
-        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-          <div className="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#241a10]/90 border border-[#b8893f]/45 text-[#ffe08a] shrink-0">
-            <CoinIcon className="w-4 h-4 shrink-0" />
+        <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              if (!profile.isLoggedIn) setShowAccounts(true);
+              else setShowSocial(true);
+            }}
+            aria-label="Amici"
+            className="relative min-h-[38px] sm:min-h-[40px] inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#1c2d1f] border border-[#78a363]/45 text-[#e4f2e1] text-xs font-semibold hover:bg-[#263d2a] transition-colors cursor-pointer"
+          >
+            <Users className="w-4 h-4 text-[#8cd173]" />
+            <span className="hidden lg:inline">Amici</span>
+            {profile.socialUnreadCount > 0 && (
+              <span className="px-1.5 rounded-full bg-[#d94436] text-white text-[10px] font-mono-num font-bold">
+                {profile.socialUnreadCount}
+              </span>
+            )}
+          </button>
+
+          <div className="relative min-h-[38px] sm:min-h-[40px] flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#241a10]/90 border border-[#b8893f]/45 text-[#ffe08a] shrink-0">
+            <CoinIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span className="font-mono-num text-xs sm:text-sm font-bold">{profile.coins}</span>
             <AnimatePresence>
               {actionCoinToast && (
@@ -984,52 +1443,31 @@ export function App() {
             type="button"
             onClick={toggleMute}
             aria-label={muted ? 'Attiva suoni' : 'Disattiva suoni'}
-            className="w-9 h-9 rounded-lg bg-[#281e14] border border-[#b8893f]/30 text-[#e8d5b0] flex items-center justify-center hover:bg-[#38291b] transition-colors cursor-pointer"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#281e14] border border-[#b8893f]/30 text-[#e8d5b0] flex items-center justify-center hover:bg-[#38291b] transition-colors cursor-pointer"
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
-
-          {isPlayerTurn && gameState.phase === 'DRAW' ? (
-            <motion.button
-              type="button"
-              onClick={handleDrawClick}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.96 }}
-              className="px-5 py-2 rounded-lg bg-[#d99b26] text-[#1c1309] font-semibold text-sm hover:bg-[#ebb142] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Pesca
-            </motion.button>
-          ) : (
-            <motion.button
-              type="button"
-              disabled={!isPlayerTurn || mustDiscard || Boolean(gameState.pendingTargeting)}
-              onClick={handleEndTurnClick}
-              whileTap={
-                isPlayerTurn && !mustDiscard && !gameState.pendingTargeting
-                  ? { scale: 0.96 }
-                  : undefined
-              }
-              className={`px-5 py-2 rounded-lg font-semibold text-sm transition-colors whitespace-nowrap shrink-0 ${
-                isPlayerTurn && !mustDiscard && !gameState.pendingTargeting
-                  ? gameState.actionsRemaining === 0
-                    ? 'bg-[#d99b26] text-[#1c1309] hover:bg-[#ebb142] cursor-pointer'
-                    : 'bg-[#2e5f3b] text-[#f5f0e1] border border-[#78a363] hover:bg-[#3a7549] cursor-pointer'
-                  : 'bg-[#28211a] text-[#8f826f] border border-[#4a3e2e] cursor-not-allowed'
-              }`}
-            >
-              Termina Turno
-            </motion.button>
-          )}
         </div>
       </header>
 
       {/* TAVOLO DA GIOCO */}
       <LayoutGroup>
-        <main className="relative z-10 flex-1 max-w-[1260px] w-full mx-auto px-4 sm:px-8 py-4 flex flex-col justify-between gap-5">
+        <motion.main
+          key={tableShake ? `shake-${tableShake.id}` : 'steady-table'}
+          animate={
+            tableShake && !prefersReducedMotion
+              ? tableShake.intensity === 'heavy'
+                ? { x: [0, -8, 8, -5, 5, -2, 0], y: [0, 5, -5, 3, -2, 1, 0] }
+                : { x: [0, -4, 4, -2, 2, 0], y: [0, 2.5, -2.5, 1, 0] }
+              : { x: 0, y: 0 }
+          }
+          transition={{ duration: tableShake?.intensity === 'heavy' ? 0.38 : 0.28, ease: 'easeOut' }}
+          className="relative z-10 flex-1 max-w-[1260px] w-full mx-auto px-2 sm:px-8 py-2 sm:py-4 flex flex-col justify-between gap-2 sm:gap-4"
+        >
           {/* 1. AVVERSARIO */}
-          <section aria-label="Avversario" className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-3 text-sm text-[#dce5d5]">
+          <section aria-label="Avversario" className="flex flex-col gap-2 sm:gap-3">
+            <div className="flex items-center justify-between gap-2 sm:gap-4">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-sm text-[#dce5d5]">
                 {matchMode === 'MULTIPLAYER' && mp.activeMatch?.opponentProfile && (
                   <ProfileAvatar
                     avatarId={mp.activeMatch.opponentProfile.avatarId}
@@ -1039,7 +1477,7 @@ export function App() {
                 )}
                 <div className="min-w-0">
                   <span
-                    className="font-display font-bold text-base block truncate"
+                    className="font-display font-bold text-sm sm:text-base block truncate"
                     style={{
                       color:
                         matchMode === 'MULTIPLAYER' && mp.activeMatch?.opponentProfile
@@ -1065,7 +1503,14 @@ export function App() {
                         exit={{ opacity: 0, scale: 0.7 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <CardBack compact />
+                        <CardBack
+                          compact
+                          backId={
+                            matchMode === 'MULTIPLAYER' && mp.activeMatch?.opponentProfile
+                              ? mp.activeMatch.opponentProfile.cardBackId
+                              : profile.equipped.cardBackId
+                          }
+                        />
                       </motion.div>
                     ))}
                   </AnimatePresence>
@@ -1073,16 +1518,99 @@ export function App() {
                 <span className="text-xs text-[#9eb098] font-mono-num sm:hidden">
                   {visibleOpponentCardCount} carte
                 </span>
-                {gameState.ai.placche.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setInspectCards(['placca'])}
-                    className="inline-flex items-center gap-1 text-xs text-[#ebd08a] hover:underline"
-                  >
-                    <Award className="w-3.5 h-3.5" />
-                    Placca
-                  </button>
-                )}
+                {gameState.ai.placche.length > 0 && (() => {
+                  const canDrillPlacca =
+                    gameState.pendingTargeting?.type === 'TRAPANO_TARGET' &&
+                    gameState.pendingTargeting.canBreakPlacca;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        canDrillPlacca
+                          ? handleStructureSelectTarget('placca')
+                          : setInspectCards(['placca'])
+                      }
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs cursor-pointer transition-all ${
+                        canDrillPlacca
+                          ? 'bg-[#7a2e25] border border-[#f5a598] text-[#fff0eb] font-bold target-highlight'
+                          : 'text-[#ebd08a] hover:underline'
+                      }`}
+                    >
+                      <Award className="w-3.5 h-3.5" />
+                      Placca{canDrillPlacca ? ' (Fora)' : ''}
+                    </button>
+                  );
+                })()}
+                {gameState.ai.cartongessi.length > 0 && (() => {
+                  const canDrillCartongesso =
+                    gameState.pendingTargeting?.type === 'TRAPANO_TARGET' &&
+                    gameState.pendingTargeting.canBreakCartongesso;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        canDrillCartongesso
+                          ? handleStructureSelectTarget('cartongesso')
+                          : setInspectCards(['cartongesso'])
+                      }
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs cursor-pointer transition-all ${
+                        canDrillCartongesso
+                          ? 'bg-[#7a2e25] border border-[#f5a598] text-[#fff0eb] font-bold target-highlight'
+                          : 'text-[#d9cbb2] hover:underline'
+                      }`}
+                    >
+                      <Shield className="w-3.5 h-3.5" />
+                      Cartongesso{canDrillCartongesso ? ' (Fora)' : ''}
+                    </button>
+                  );
+                })()}
+                {gameState.ai.edifici.length > 0 && (() => {
+                  const canDrillEdificio =
+                    gameState.pendingTargeting?.type === 'TRAPANO_TARGET' &&
+                    gameState.pendingTargeting.canBreakEdificio;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        canDrillEdificio
+                          ? handleStructureSelectTarget('edificio')
+                          : setInspectCards(['edificio'])
+                      }
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs cursor-pointer transition-all ${
+                        canDrillEdificio
+                          ? 'bg-[#7a2e25] border border-[#f5a598] text-[#fff0eb] font-bold target-highlight'
+                          : 'text-[#f2d08a] hover:underline'
+                      }`}
+                    >
+                      <Building2 className="w-3.5 h-3.5" />
+                      Edificio{canDrillEdificio ? ' (Fora)' : ''}
+                    </button>
+                  );
+                })()}
+                {gameState.ai.plugs.length > 0 && (() => {
+                  const canDrillPlug =
+                    gameState.pendingTargeting?.type === 'TRAPANO_TARGET' &&
+                    gameState.pendingTargeting.canBreakPlug;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        canDrillPlug
+                          ? handleStructureSelectTarget('plug')
+                          : setInspectCards(['plug'])
+                      }
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs cursor-pointer transition-all ${
+                        canDrillPlug
+                          ? 'bg-[#7a2e25] border border-[#f5a598] text-[#fff0eb] font-bold target-highlight'
+                          : 'text-[#a8e89b] hover:underline'
+                      }`}
+                    >
+                      <Plug className="w-3.5 h-3.5" />
+                      Plug{gameState.ai.plugs.length > 1 ? ` ×${gameState.ai.plugs.length}` : ''}
+                      {canDrillPlug ? ' (Fora)' : ''}
+                    </button>
+                  );
+                })()}
                 {gameState.ai.characters.length > 0 && (
                   <span className="inline-flex items-center gap-1 text-xs text-[#e6d5b5]">
                     <User className="w-3.5 h-3.5" />
@@ -1119,10 +1647,10 @@ export function App() {
               </div>
             </div>
 
-            <div className="flex items-end justify-between gap-3 min-h-[112px] rounded-2xl bg-[#0d160f]/45 border border-[#7c9670]/15 p-3">
-              <div className="flex-1 flex flex-wrap items-center gap-3">
+            <div className="flex items-end justify-between gap-2 sm:gap-3 min-h-[86px] sm:min-h-[112px] rounded-2xl bg-[#0d160f]/45 border border-[#7c9670]/15 p-2 sm:p-3">
+              <div className="flex-1 flex flex-wrap items-center gap-2 sm:gap-3">
                 {gameState.ai.plants.length === 0 ? (
-                  <div className="w-full py-7 rounded-xl border-2 border-dashed border-[#5c735a]/25 text-center text-sm font-display font-semibold text-[#7d9479]">
+                  <div className="w-full py-5 sm:py-7 rounded-xl border-2 border-dashed border-[#5c735a]/25 text-center text-xs sm:text-sm font-display font-semibold text-[#7d9479]">
                     Giardino vuoto
                   </div>
                 ) : (
@@ -1163,19 +1691,20 @@ export function App() {
           {/* 2. CENTRO: MAZZO · PIANO DASTYANO · SCARTI */}
           <section
             aria-label="Centro Tavolo"
-            className={`flex flex-col items-center gap-3.5 py-3.5 px-4 rounded-2xl border-y transition-colors duration-500 ${
+            className={`flex flex-col items-center gap-2 sm:gap-3.5 py-2 sm:py-3.5 px-2 sm:px-4 rounded-2xl border-y transition-colors duration-500 ${
               pianoActive
                 ? 'border-[#e6b34d]/40 bg-[#433015]/25'
                 : 'border-[#9c783f]/20'
             }`}
           >
-            <div className="w-full flex flex-wrap items-center justify-center gap-6 sm:gap-12">
+            <div className="w-full flex items-center justify-center gap-2 sm:gap-12">
               <motion.div
                 initial={{ scale: 0.8, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 24 }}
               >
                 <CardBack
+                  backId={profile.equipped.cardBackId}
                   label="Mazzo"
                   count={deckDisplayCount}
                   highlight={isPlayerTurn && gameState.phase === 'DRAW'}
@@ -1193,16 +1722,16 @@ export function App() {
                     exit={{ opacity: 0, scale: 0.92 }}
                     whileHover={{ y: -3 }}
                     onClick={() => setInspectCards(['piano_dastyano'])}
-                    className="flex items-center gap-3.5 px-5 py-3 rounded-2xl bg-[#382714]/90 border border-[#e6b34d]/75 hover:border-[#ffd875] transition-colors text-left cursor-pointer"
+                    className="flex items-center gap-2 sm:gap-3.5 px-2.5 sm:px-5 py-2 sm:py-3 rounded-2xl bg-[#382714]/90 border border-[#e6b34d]/75 hover:border-[#ffd875] transition-colors text-left cursor-pointer max-w-[132px] sm:max-w-none"
                   >
-                    <div className="w-18 h-14 rounded-lg overflow-hidden border border-[#d6aa4e] shrink-0">
+                    <div className="w-10 h-9 sm:w-18 sm:h-14 rounded-lg overflow-hidden border border-[#d6aa4e] shrink-0">
                       <CardArtwork cardId="piano_dastyano" />
                     </div>
-                    <div>
-                      <div className="font-display font-bold text-sm sm:text-base text-[#fff1cb]">
+                    <div className="min-w-0">
+                      <div className="font-display font-bold text-xs sm:text-base text-[#fff1cb] truncate">
                         Piano Dastyano
                       </div>
-                      <div className="text-xs text-[#ebd9b5]">Bulbi ×2 · Schiuma vietata</div>
+                      <div className="text-[11px] sm:text-xs text-[#ebd9b5]">Bulbi ×2</div>
                     </div>
                   </motion.button>
                 ) : (
@@ -1210,9 +1739,9 @@ export function App() {
                     key="piano-empty"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="px-7 py-5 rounded-2xl border-2 border-dashed border-[#7c9477]/30 text-center text-sm font-display font-semibold text-[#9cb098]"
+                    className="px-3 sm:px-7 py-3 sm:py-5 rounded-2xl border-2 border-dashed border-[#7c9477]/30 text-center text-xs sm:text-sm font-display font-semibold text-[#9cb098]"
                   >
-                    <Sun className="w-5 h-5 mx-auto mb-1 opacity-70 text-[#d6aa4e]" />
+                    <Sun className="w-4 h-4 sm:w-5 sm:h-5 mx-auto mb-1 opacity-70 text-[#d6aa4e]" />
                     <span>Piano</span>
                   </motion.div>
                 )}
@@ -1226,90 +1755,49 @@ export function App() {
                   onClick={() =>
                     setInspectCards(gameState.discardPile.slice(0, 6).map((c) => c.cardId))
                   }
-                  className="rounded-[14px] bg-[#f4ebd6] p-[4px] border border-[#d6c29b] w-[106px] h-[132px] text-left cursor-pointer shadow-[0_12px_24px_rgba(0,0,0,0.45)]"
+                  className="rounded-[14px] bg-[#f4ebd6] p-[4px] border border-[#d6c29b] w-[78px] h-[102px] sm:w-[106px] sm:h-[132px] text-left cursor-pointer shadow-[0_12px_24px_rgba(0,0,0,0.45)]"
                 >
                   <div className="bg-[#faf4e6] w-full h-full rounded-[8px] overflow-hidden border border-[#7d5b2e]/55 flex flex-col">
                     <div className="flex-1 overflow-hidden">
                       <CardArtwork cardId={gameState.discardPile[0].cardId} />
                     </div>
-                    <div className="px-2 py-1 bg-[#f4ead4] text-[#3a2614] text-xs font-display font-bold border-t border-[#d6c29b] flex items-center justify-between">
+                    <div className="px-2 py-1 bg-[#f4ead4] text-[#3a2614] text-[10.5px] sm:text-xs font-display font-bold border-t border-[#d6c29b] flex items-center justify-between">
                       <span>Scarti</span>
                       <span className="font-mono-num">{gameState.discardPile.length}</span>
                     </div>
                   </div>
                 </motion.button>
               ) : (
-                <div className="w-[106px] h-[132px] rounded-[14px] border-2 border-dashed border-[#7c9477]/30 flex flex-col items-center justify-center text-sm font-display font-semibold text-[#8fa48b]">
+                <div className="w-[78px] h-[102px] sm:w-[106px] sm:h-[132px] rounded-[14px] border-2 border-dashed border-[#7c9477]/30 flex flex-col items-center justify-center text-xs sm:text-sm font-display font-semibold text-[#8fa48b]">
                   <Layers className="w-5 h-5 mb-1 opacity-60" />
                   <span>Scarti</span>
                 </div>
               )}
             </div>
-
-            {/* Indicazione grande, bold e con pallini mosse */}
-            <div className="flex items-center justify-center gap-3.5 min-h-[34px]">
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={simpleStepHint}
-                  initial={{ opacity: 0, y: 6, scale: 0.94 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.94 }}
-                  transition={{ duration: 0.16 }}
-                  className="font-display text-lg sm:text-xl font-bold text-[#ffe699] tracking-wide"
-                >
-                  {simpleStepHint}
-                </motion.span>
-              </AnimatePresence>
-              {screen === 'PLAYING' &&
-                isPlayerTurn &&
-                gameState.phase === 'ACTION' &&
-                !gameState.pendingTargeting &&
-                !mustDiscard && (
-                  <div className="flex items-center gap-1.5" aria-label="Mosse rimaste">
-                    {[1, 2].map((step) => {
-                      const active = gameState.actionsRemaining >= step;
-                      return (
-                        <motion.span
-                          key={step}
-                          animate={{ scale: active ? 1 : 0.78 }}
-                          className={`w-3.5 h-3.5 rounded-full border-2 transition-colors ${
-                            active
-                              ? 'bg-[#ffd257] border-[#fff0b8] shadow-[0_0_8px_rgba(255,210,87,0.7)]'
-                              : 'bg-transparent border-[#6e7e67]'
-                          }`}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-              {gameState.pendingTargeting && (
-                <button
-                  type="button"
-                  onClick={handleCancelTargeting}
-                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-[#7a2e25] text-[#fdebe8] text-xs font-display font-bold hover:bg-[#94382d] cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                  Annulla
-                </button>
-              )}
-            </div>
           </section>
 
           {/* 3. IL TUO GIARDINO & MANO */}
-          <section aria-label="Il tuo Giardino e Mano" className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-3 text-sm text-[#dce5d5]">
+          <section aria-label="Il tuo Giardino e Mano" className="flex flex-col gap-3 sm:gap-4">
+            <div className="flex items-center justify-between gap-2 sm:gap-4">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-sm text-[#dce5d5]">
                 <ProfileAvatar
                   avatarId={profile.equipped.avatarId}
                   frameId={profile.equipped.frameId}
                   size="sm"
                 />
-                <h2
-                  className="font-display font-bold text-base sm:text-lg"
-                  style={{ color: getNameColorHex(profile.equipped.nameColorId) }}
-                >
-                  {mp.playerName || 'Il Tuo Giardino'}
-                </h2>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2
+                      className="font-display font-bold text-sm sm:text-lg"
+                      style={{ color: getNameColorHex(profile.equipped.nameColorId) }}
+                    >
+                      {activeDisplayName}
+                    </h2>
+                    <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[#2c2112]/90 border border-[#b8893f]/45 text-[#f7d88b] text-[10px] font-semibold">
+                      {getTitleLabel(profile.equipped.titleId)}
+                    </span>
+                  </div>
+                </div>
                 {gameState.player.marioDastiActive && (
                   <span className="inline-flex items-center gap-1 text-xs text-[#ffd873]">
                     <Sparkles className="w-3.5 h-3.5" />
@@ -1320,10 +1808,40 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setInspectCards(['placca'])}
-                    className="inline-flex items-center gap-1 text-xs text-[#99e0a6] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs text-[#99e0a6] hover:underline cursor-pointer"
                   >
                     <Shield className="w-3.5 h-3.5" />
-                    Protetto
+                    Placca
+                  </button>
+                )}
+                {gameState.player.cartongessi.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setInspectCards(['cartongesso'])}
+                    className="inline-flex items-center gap-1 text-xs text-[#d9cbb2] hover:underline cursor-pointer"
+                  >
+                    <Shield className="w-3.5 h-3.5" />
+                    Cartongesso
+                  </button>
+                )}
+                {gameState.player.edifici.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setInspectCards(['edificio'])}
+                    className="inline-flex items-center gap-1 text-xs text-[#f2d08a] hover:underline cursor-pointer"
+                  >
+                    <Building2 className="w-3.5 h-3.5" />
+                    Edificio
+                  </button>
+                )}
+                {gameState.player.plugs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setInspectCards(['plug'])}
+                    className="inline-flex items-center gap-1 text-xs text-[#a8e89b] hover:underline cursor-pointer"
+                  >
+                    <Plug className="w-3.5 h-3.5" />
+                    Plug{gameState.player.plugs.length > 1 ? ` ×${gameState.player.plugs.length}` : ''}
                   </button>
                 )}
                 {gameState.player.characters.length > 0 && (
@@ -1332,7 +1850,7 @@ export function App() {
                     onClick={() =>
                       setInspectCards(gameState.player.characters.map((c) => c.cardId))
                     }
-                    className="inline-flex items-center gap-1 text-xs text-[#f3d9a4] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs text-[#f3d9a4] hover:underline cursor-pointer"
                   >
                     <User className="w-3.5 h-3.5" />
                     {gameState.player.characters
@@ -1342,7 +1860,7 @@ export function App() {
                 )}
               </div>
 
-              <div className="flex items-center gap-3.5">
+              <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
                 <AnimatePresence>
                   {playerDelta !== null && (
                     <motion.span
@@ -1370,17 +1888,17 @@ export function App() {
                   initial={{ scale: 1.22 }}
                   animate={{ scale: 1 }}
                   transition={{ type: 'spring', stiffness: 440, damping: 18 }}
-                  className="font-mono-num text-2xl sm:text-3xl font-bold text-[#ffe08a]"
+                  className="font-mono-num text-xl sm:text-3xl font-bold text-[#ffe08a]"
                 >
                   {playerScore.total} / {TARGET_SYNERGY_POINTS}
                 </motion.span>
               </div>
             </div>
 
-            <div className="flex items-end justify-between gap-3 min-h-[112px] rounded-2xl bg-[#0d160f]/45 border border-[#7c9670]/20 p-3">
-              <div className="flex-1 flex flex-wrap items-center gap-3">
+            <div className="flex items-end justify-between gap-2 sm:gap-3 min-h-[86px] sm:min-h-[112px] rounded-2xl bg-[#0d160f]/45 border border-[#7c9670]/20 p-2 sm:p-3">
+              <div className="flex-1 flex flex-wrap items-center gap-2 sm:gap-3">
                 {gameState.player.plants.length === 0 ? (
-                  <div className="w-full py-7 rounded-xl border-2 border-dashed border-[#698765]/35 text-center text-sm sm:text-base font-display font-bold text-[#9cb098]">
+                  <div className="w-full py-5 sm:py-7 rounded-xl border-2 border-dashed border-[#698765]/35 text-center text-xs sm:text-base font-display font-bold text-[#9cb098]">
                     Pianta qui!
                   </div>
                 ) : (
@@ -1415,15 +1933,18 @@ export function App() {
             </div>
 
             {/* MANO A VENTAGLIO DINAMICA */}
-            <div className="pt-1">
-              <div className="flex items-end justify-start sm:justify-center gap-2.5 sm:gap-3 overflow-x-auto pb-3 pt-4 px-2 botanical-scroll min-h-[246px]">
+            <div>
+              <div className="flex items-end justify-start sm:justify-center gap-2 sm:gap-3 overflow-x-auto snap-x snap-mandatory sm:snap-none pb-2 pt-2 sm:pt-3 px-1.5 sm:px-2 botanical-scroll min-h-[180px] sm:min-h-[246px]">
                 <AnimatePresence initial>
                   {visiblePlayerHand.map((card, idx) => {
                     const check = evaluateCardPlayability(card, gameState, 'player');
                     const centerOffset = idx - (visiblePlayerHand.length - 1) / 2;
-                    const fanRotate = screen === 'PLAYING' ? centerOffset * 1.45 : 0;
+                    const fanRotate =
+                      screen === 'PLAYING' && !isNarrowMobile ? centerOffset * 1.45 : 0;
                     const fanArcY =
-                      screen === 'PLAYING' ? Math.abs(centerOffset) * Math.abs(centerOffset) * 1.15 : 0;
+                      screen === 'PLAYING' && !isNarrowMobile
+                        ? Math.abs(centerOffset) * Math.abs(centerOffset) * 1.15
+                        : 0;
 
                     return (
                       <motion.div
@@ -1447,7 +1968,7 @@ export function App() {
                           stiffness: 360,
                           damping: 25,
                         }}
-                        className="shrink-0 hover:z-20"
+                        className="shrink-0 snap-center hover:z-20"
                       >
                         <GameCard
                           cardId={card.cardId}
@@ -1466,94 +1987,151 @@ export function App() {
                 </AnimatePresence>
               </div>
             </div>
+
+            {/* BARRA INFERIORE TURNO E AZIONE IMMEDIATA */}
+            <div className="sticky bottom-1.5 sm:bottom-2 z-20 flex flex-wrap items-center justify-between gap-2 sm:gap-4 px-3 sm:px-5 py-2 sm:py-2.5 rounded-2xl bg-[#131e15]/95 border-2 border-[#b8893f]/55 backdrop-blur-md shadow-[0_12px_30px_rgba(0,0,0,0.65)]">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0">
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={simpleStepHint}
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -5 }}
+                    transition={{ duration: 0.16 }}
+                    className="font-display text-sm sm:text-lg font-bold text-[#ffe699] tracking-wide leading-tight"
+                  >
+                    {simpleStepHint}
+                  </motion.span>
+                </AnimatePresence>
+
+                {screen === 'PLAYING' &&
+                  isPlayerTurn &&
+                  gameState.phase === 'ACTION' &&
+                  !gameState.pendingTargeting &&
+                  !mustDiscard && (
+                    <div className="flex items-center gap-1.5" aria-label="Mosse rimaste">
+                      {[1, 2].map((step) => {
+                        const active = gameState.actionsRemaining >= step;
+                        return (
+                          <motion.span
+                            key={step}
+                            animate={{ scale: active ? 1 : 0.78 }}
+                            className={`w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-2 transition-colors ${
+                              active
+                                ? 'bg-[#ffd257] border-[#fff0b8] shadow-[0_0_8px_rgba(255,210,87,0.7)]'
+                                : 'bg-transparent border-[#6e7e67]'
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
+
+                {gameState.pendingTargeting?.type === 'TRAPANO_TARGET' && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {gameState.pendingTargeting.canBreakCartongesso && (
+                      <button
+                        type="button"
+                        onClick={() => handleStructureSelectTarget('cartongesso')}
+                        className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 min-h-[38px] sm:min-h-[40px] rounded-xl bg-[#7a2e25] border border-[#f5a598] text-[#fff0eb] text-xs font-display font-bold hover:bg-[#94382d] cursor-pointer"
+                      >
+                        <Wrench className="w-3.5 h-3.5" />
+                        Fora Cartongesso
+                      </button>
+                    )}
+                    {gameState.pendingTargeting.canBreakEdificio && (
+                      <button
+                        type="button"
+                        onClick={() => handleStructureSelectTarget('edificio')}
+                        className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 min-h-[38px] sm:min-h-[40px] rounded-xl bg-[#7a2e25] border border-[#f5a598] text-[#fff0eb] text-xs font-display font-bold hover:bg-[#94382d] cursor-pointer"
+                      >
+                        <Wrench className="w-3.5 h-3.5" />
+                        Fora Edificio
+                      </button>
+                    )}
+                    {gameState.pendingTargeting.canBreakPlacca && (
+                      <button
+                        type="button"
+                        onClick={() => handleStructureSelectTarget('placca')}
+                        className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 min-h-[38px] sm:min-h-[40px] rounded-xl bg-[#7a2e25] border border-[#f5a598] text-[#fff0eb] text-xs font-display font-bold hover:bg-[#94382d] cursor-pointer"
+                      >
+                        <Wrench className="w-3.5 h-3.5" />
+                        Fora Placca
+                      </button>
+                    )}
+                    {gameState.pendingTargeting.canBreakPlug && (
+                      <button
+                        type="button"
+                        onClick={() => handleStructureSelectTarget('plug')}
+                        className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 min-h-[38px] sm:min-h-[40px] rounded-xl bg-[#7a2e25] border border-[#f5a598] text-[#fff0eb] text-xs font-display font-bold hover:bg-[#94382d] cursor-pointer"
+                      >
+                        <Wrench className="w-3.5 h-3.5" />
+                        Fora Plug
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {gameState.pendingTargeting && (
+                  <button
+                    type="button"
+                    onClick={handleCancelTargeting}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[38px] sm:min-h-[40px] rounded-xl bg-[#52241d] text-[#fdebe8] text-xs font-display font-bold hover:bg-[#6e3026] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Annulla
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 ml-auto">
+                {isPlayerTurn && gameState.phase === 'DRAW' ? (
+                  <motion.button
+                    type="button"
+                    onClick={handleDrawClick}
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.96 }}
+                    className="min-h-[44px] sm:min-h-[46px] px-4 sm:px-7 py-2 sm:py-2.5 rounded-xl bg-[#d99b26] text-[#1c1309] font-display font-bold text-sm sm:text-base hover:bg-[#ebb142] shadow-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Pesca Carta
+                  </motion.button>
+                ) : (
+                  <motion.button
+                    type="button"
+                    disabled={!isPlayerTurn || mustDiscard || Boolean(gameState.pendingTargeting)}
+                    onClick={handleEndTurnClick}
+                    whileTap={
+                      isPlayerTurn && !mustDiscard && !gameState.pendingTargeting
+                        ? { scale: 0.96 }
+                        : undefined
+                    }
+                    className={`min-h-[44px] sm:min-h-[46px] px-4 sm:px-7 py-2 sm:py-2.5 rounded-xl font-display font-bold text-sm sm:text-base shadow-lg transition-colors whitespace-nowrap shrink-0 ${
+                      isPlayerTurn && !mustDiscard && !gameState.pendingTargeting
+                        ? gameState.actionsRemaining === 0
+                          ? 'bg-[#d99b26] text-[#1c1309] hover:bg-[#ebb142] cursor-pointer ring-2 ring-[#ffe49e]/60'
+                          : 'bg-[#2e633d] text-[#faf5e6] border border-[#8cd173] hover:bg-[#3a7a4c] cursor-pointer'
+                        : 'bg-[#251f19] text-[#8f826f] border border-[#4a3e2e] cursor-not-allowed'
+                    }`}
+                  >
+                    Termina Turno
+                  </motion.button>
+                )}
+              </div>
+            </div>
           </section>
-        </main>
+        </motion.main>
       </LayoutGroup>
 
       {/* EFFETTO VISIVO QUANDO VIENE GIOCATA UNA CARTA */}
       <CardPlayFX fx={playFx} />
 
-      {/* NOTIFICHE SFIDA IN TEMPO REALE */}
-      <ChallengeNotifications
-        challenges={mp.incomingChallenges}
-        onRespond={mp.respondChallenge}
+      {/* GRANDE ANIMAZIONE DI RITROVAMENTO PER TEOREMA DI DASTI (1/30) E SEME ETERNO (1/67) */}
+      <TeoremaDrawOverlay
+        cardId={rareCardReveal}
+        onClose={() => setRareCardReveal(null)}
       />
 
-      {/* MODALI */}
-      {showMultiplayer && (
-        <MultiplayerModal
-          connected={mp.connected}
-          playerName={mp.playerName}
-          bio={profile.bio}
-          equipped={profile.equipped}
-          otherPlayers={mp.otherPlayers}
-          sentChallenge={mp.sentChallenge}
-          notice={mp.notice}
-          onClearNotice={mp.clearNotice}
-          onOpenProfile={() => {
-            setShowMultiplayer(false);
-            setShowProfile(true);
-          }}
-          onOpenShop={() => {
-            setShowMultiplayer(false);
-            setShowShop(true);
-          }}
-          onSendChallenge={mp.sendChallenge}
-          onCancelChallenge={mp.cancelChallenge}
-          onClose={() => setShowMultiplayer(false)}
-        />
-      )}
-
-      {showProfile && (
-        <ProfileModal
-          playerName={mp.playerName}
-          bio={profile.bio}
-          coins={profile.coins}
-          gamesPlayed={profile.gamesPlayed}
-          wins={profile.wins}
-          equipped={profile.equipped}
-          isUnlocked={profile.isUnlocked}
-          onRename={mp.renamePlayer}
-          onSaveBio={profile.setBio}
-          onEquip={profile.equipItem}
-          onOpenShop={() => {
-            setShowProfile(false);
-            setShowShop(true);
-          }}
-          onClose={() => setShowProfile(false)}
-        />
-      )}
-
-      {showShop && (
-        <ShopModal
-          coins={profile.coins}
-          playerName={mp.playerName}
-          bio={profile.bio}
-          equipped={profile.equipped}
-          isUnlocked={profile.isUnlocked}
-          isEquipped={profile.isEquipped}
-          onBuyAndEquip={profile.buyAndEquip}
-          onEquip={profile.equipItem}
-          onOpenProfile={() => {
-            setShowShop(false);
-            setShowProfile(true);
-          }}
-          onClose={() => setShowShop(false)}
-        />
-      )}
-
-      {inspectCards && (
-        <CardInspectModal cards={inspectCards} onClose={() => setInspectCards(null)} />
-      )}
-
-      {showRules && <RulesModal onClose={() => setShowRules(false)} />}
-
-      {showGallery && (
-        <DeckGalleryModal
-          onSelectInspect={(id) => setInspectCards([id])}
-          onClose={() => setShowGallery(false)}
-        />
-      )}
+      {sharedModals}
 
       {gameState.pendingChoice && (
         <ChoiceActionModal
@@ -1670,15 +2248,10 @@ export function App() {
               mp.sendMatchAction({ type: 'mp:bilancia_swap_mode', handCardUid: uid });
               return;
             }
-            const validOwnPlantIds = gameState.player.plants
-              .filter((p) => !p.lilyCard)
-              .map((p) => p.id);
-            const enemyHasPlacca = gameState.ai.placche.length > 0;
-            const validEnemyPlantIds = enemyHasPlacca
-              ? []
-              : gameState.ai.plants
-                  .filter((p) => !p.lilyCard && !p.rootCard && !p.membraneCard)
-                  .map((p) => p.id);
+            const { validOwnPlantIds, validEnemyPlantIds } = getBilanciaSwapTargets(
+              gameState,
+              'player'
+            );
             setSoloState((prev) => ({
               ...prev,
               pendingChoice: null,

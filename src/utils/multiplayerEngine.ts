@@ -4,6 +4,7 @@ import type { GameState, TurnOwner } from '../types/game.ts';
 import type { ClientWsMessage } from '../types/multiplayer.ts';
 import {
   applyTargetPlantForActor,
+  applyTargetStructureForActor,
   discardCardFromHand,
   endTurn,
   getBilanciaSwapTargets,
@@ -140,6 +141,17 @@ export function applyAuthoritativeMatchAction(
     case 'mp:target_plant':
       if (typeof msg.plantId === 'string') {
         nextState = applyTargetPlantForActor(currentState, actor, msg.plantId);
+      }
+      return { nextState, handled: true };
+
+    case 'mp:target_structure':
+      if (
+        msg.structureKind === 'cartongesso' ||
+        msg.structureKind === 'edificio' ||
+        msg.structureKind === 'placca' ||
+        msg.structureKind === 'plug'
+      ) {
+        nextState = applyTargetStructureForActor(currentState, actor, msg.structureKind);
       }
       return { nextState, handled: true };
 
