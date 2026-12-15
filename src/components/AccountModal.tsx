@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { LogIn, LogOut, UserCheck, UserPlus, X } from 'lucide-react';
 import {
+  formatCoins,
   getNameColorHex,
   SHOP_AVATARS,
   type AvatarId,
 } from '../data/shop';
 import type { AccountSummary } from '../types/social';
 import { soundFX } from '../utils/sound';
-import { CoinIcon, ProfileAvatar } from './ProfileCosmetics';
+import { AdminBadgeIcon, CoinIcon, ProfileAvatar } from './ProfileCosmetics';
 
 interface AccountModalProps {
   isLoggedIn: boolean;
@@ -43,7 +44,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [avatarId, setAvatarId] = useState<AvatarId>('germoglio');
   const [error, setError] = useState<string | null>(null);
 
-  const starterAvatars = SHOP_AVATARS.filter((a) => !a.crateOnly && !a.passOnly).slice(0, 5);
+  const starterAvatars = SHOP_AVATARS.filter(
+    (a) => !a.crateOnly && !a.passOnly && !a.adminOnly
+  ).slice(0, 5);
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,16 +161,19 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       size="md"
                     />
                     <div className="min-w-0">
-                      <div
-                        className="font-display font-bold text-base truncate"
-                        style={{ color: getNameColorHex(localAccountSummary.equipped.nameColorId) }}
-                      >
-                        {localAccountSummary.username}
+                      <div className="flex items-center gap-1.5">
+                        <div
+                          className="font-display font-bold text-base truncate"
+                          style={{ color: getNameColorHex(localAccountSummary.equipped.nameColorId) }}
+                        >
+                          {localAccountSummary.username}
+                        </div>
+                        {localAccountSummary.isAdmin && <AdminBadgeIcon className="w-3.5 h-3.5" />}
                       </div>
                       <div className="flex items-center gap-2 text-xs text-[#b4c7ad] font-mono-num mt-0.5">
                         <span className="inline-flex items-center gap-1 text-[#ffe08a]">
                           <CoinIcon className="w-3.5 h-3.5" />
-                          {localAccountSummary.coins}
+                          {formatCoins(localAccountSummary.coins, localAccountSummary.isAdmin)}
                         </span>
                         <span>·</span>
                         <span>

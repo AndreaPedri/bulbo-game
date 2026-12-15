@@ -29,7 +29,8 @@ export function useMultiplayer(
   bio: string,
   onMatchStart?: (match: MultiplayerMatchPayload) => void,
   preferredName?: string,
-  onSocialEvent?: (event: SocialServerEvent) => void
+  onSocialEvent?: (event: SocialServerEvent) => void,
+  isAdmin = false
 ) {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
@@ -43,6 +44,8 @@ export function useMultiplayer(
   bioRef.current = bio;
   const preferredNameRef = useRef(preferredName);
   preferredNameRef.current = preferredName;
+  const isAdminRef = useRef(isAdmin);
+  isAdminRef.current = isAdmin;
 
   const [connected, setConnected] = useState(false);
   const [backendStatus, setBackendStatus] = useState<MultiplayerBackendStatus>('checking');
@@ -134,6 +137,7 @@ export function useMultiplayer(
             name: savedName || undefined,
             bio: bioRef.current,
             profile: profileRef.current,
+            isAdmin: isAdminRef.current,
           })
         );
 
@@ -270,9 +274,9 @@ export function useMultiplayer(
 
   useEffect(() => {
     if (connected) {
-      sendRaw({ type: 'presence:profile', profile: equippedProfile, bio });
+      sendRaw({ type: 'presence:profile', profile: equippedProfile, bio, isAdmin });
     }
-  }, [connected, equippedProfile, bio, sendRaw]);
+  }, [connected, equippedProfile, bio, isAdmin, sendRaw]);
 
   useEffect(() => {
     const nextName = preferredName?.trim();

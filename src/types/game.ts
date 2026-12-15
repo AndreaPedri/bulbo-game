@@ -4,7 +4,6 @@ export type CardId =
   | 'germoglio'
   | 'giglio'
   | 'schiuma'
-  | 'membrana'
   | 'piano_dastyano'
   | 'mario'
   | 'dasti'
@@ -22,7 +21,13 @@ export type CardId =
   | 'raggio'
   | 'crosta'
   | 'plug'
-  | 'seme_eterno';
+  | 'seme_eterno'
+  | 'bulbo_inutile'
+  | 'galassia_bulbonica'
+  | 'pedana_dasti'
+  | 'marmitta_dasti'
+  | 'galleria_dasti'
+  | 'token_dasti';
 
 export type CardCategory =
   | 'Ciclo del Bulbo'
@@ -61,7 +66,6 @@ export interface PlantStack {
   rootCard?: CardInstance;
   sproutCard?: CardInstance;
   lilyCard?: CardInstance;
-  membraneCard?: CardInstance;
   siliconeCard?: CardInstance;
   crustCard?: CardInstance;
 }
@@ -76,6 +80,8 @@ export interface PlayerState {
   cartongessi: CardInstance[];
   edifici: CardInstance[];
   plugs: CardInstance[];
+  pedane: CardInstance[];
+  gallerie: CardInstance[];
   bonusPoints: number;
   marioDastiActive: boolean;
 }
@@ -93,7 +99,13 @@ export interface ScoreBreakdown {
 export type TurnOwner = 'player' | 'ai';
 export type TurnPhase = 'DRAW' | 'ACTION' | 'DISCARD';
 
-export type StructureTargetKind = 'cartongesso' | 'edificio' | 'placca' | 'plug';
+export type StructureTargetKind =
+  | 'cartongesso'
+  | 'edificio'
+  | 'placca'
+  | 'plug'
+  | 'pedana'
+  | 'galleria';
 
 export type PendingTargeting =
   | {
@@ -108,11 +120,6 @@ export type PendingTargeting =
     }
   | {
       type: 'PLACE_LILY';
-      handCardUid: string;
-      validPlantIds: string[];
-    }
-  | {
-      type: 'PLACE_MEMBRANA';
       handCardUid: string;
       validPlantIds: string[];
     }
@@ -135,7 +142,6 @@ export type PendingTargeting =
       type: 'SCHIUMA_TARGET';
       handCardUid: string;
       validSproutPlantIds: string[];
-      validMembranePlantIds: string[];
     }
   | {
       type: 'TRAPANO_TARGET';
@@ -145,6 +151,8 @@ export type PendingTargeting =
       canBreakEdificio: boolean;
       canBreakPlacca: boolean;
       canBreakPlug: boolean;
+      canBreakPedana: boolean;
+      canBreakGalleria: boolean;
     }
   | {
       type: 'CADEI_STEAL_SPROUT';
@@ -222,4 +230,6 @@ export interface GameState {
   winReason: string | null;
   logs: LogEntry[];
   lastEventBanner: string | null;
+  trollEvent?: { id: string; by: TurnOwner };
+  galassiaWinEvent?: { id: string; winner: TurnOwner };
 }

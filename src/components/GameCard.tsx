@@ -3,9 +3,12 @@ import { motion } from 'motion/react';
 import {
   Award,
   Building2,
+  Compass,
   Droplets,
+  Flame,
   Flower2,
   Hammer,
+  Hexagon,
   Layers,
   Leaf,
   Plug,
@@ -30,7 +33,6 @@ export function getCategoryIcon(category: CardCategory, cardId?: CardId) {
   if (cardId === 'germoglio') return <Sprout className="w-3.5 h-3.5" />;
   if (cardId === 'giglio') return <Flower2 className="w-3.5 h-3.5" />;
   if (cardId === 'schiuma') return <Droplets className="w-3.5 h-3.5" />;
-  if (cardId === 'membrana') return <Shield className="w-3.5 h-3.5" />;
   if (cardId === 'placca') return <Award className="w-3.5 h-3.5" />;
   if (cardId === 'bilancia') return <Scale className="w-3.5 h-3.5" />;
   if (cardId === 'cartongesso') return <Layers className="w-3.5 h-3.5" />;
@@ -43,6 +45,12 @@ export function getCategoryIcon(category: CardCategory, cardId?: CardId) {
   if (cardId === 'crosta') return <ShieldCheck className="w-3.5 h-3.5" />;
   if (cardId === 'plug') return <Plug className="w-3.5 h-3.5" />;
   if (cardId === 'seme_eterno') return <Sparkles className="w-3.5 h-3.5" />;
+  if (cardId === 'bulbo_inutile') return <Sprout className="w-3.5 h-3.5" />;
+  if (cardId === 'pedana_dasti') return <Layers className="w-3.5 h-3.5" />;
+  if (cardId === 'marmitta_dasti') return <Flame className="w-3.5 h-3.5" />;
+  if (cardId === 'galleria_dasti') return <Compass className="w-3.5 h-3.5" />;
+  if (cardId === 'token_dasti') return <Hexagon className="w-3.5 h-3.5" />;
+  if (cardId === 'galassia_bulbonica') return <Sparkles className="w-3.5 h-3.5" />;
 
   switch (category) {
     case 'Ciclo del Bulbo':
@@ -89,8 +97,6 @@ function getHandActionTag(cardId: CardId): string {
       return 'Fiorisci · 5 PT';
     case 'schiuma':
       return 'Togli o Pesca 2';
-    case 'membrana':
-      return 'Blocca pianta';
     case 'piano_dastyano':
       return 'Bulbi ×2';
     case 'mario':
@@ -127,6 +133,18 @@ function getHandActionTag(cardId: CardId): string {
       return 'Plug · +2 · Pesca';
     case 'seme_eterno':
       return 'Genesi · +9 PT';
+    case 'bulbo_inutile':
+      return 'Non fa nulla';
+    case 'pedana_dasti':
+      return 'Pedana · +2 · Gigli +1';
+    case 'marmitta_dasti':
+      return '+1 Azione · Pesca';
+    case 'galleria_dasti':
+      return 'Galleria · +3 · Radici';
+    case 'token_dasti':
+      return 'TOKEN · 1/137K!';
+    case 'galassia_bulbonica':
+      return 'VINCI SUBITO!';
   }
 }
 
@@ -135,6 +153,7 @@ interface GameCardProps {
   variant?: 'full' | 'hand';
   playable?: boolean;
   discardMode?: boolean;
+  mysteryMode?: boolean;
   disabledReason?: string;
   onClick?: () => void;
   onInspect?: (e: React.MouseEvent) => void;
@@ -145,6 +164,7 @@ export const GameCard: React.FC<GameCardProps> = ({
   variant = 'hand',
   playable = true,
   discardMode = false,
+  mysteryMode = false,
   disabledReason,
   onClick,
   onInspect,
@@ -153,27 +173,48 @@ export const GameCard: React.FC<GameCardProps> = ({
   const headerTone = getCategoryHeaderTone(def.category);
   const isHolo = cardId === 'teorema_dasti';
   const isMythic = cardId === 'seme_eterno';
+  const isToken = cardId === 'token_dasti';
+  const isGalassia = cardId === 'galassia_bulbonica';
+  const isUseless = cardId === 'bulbo_inutile';
 
   if (variant === 'full') {
     return (
       <div
         className={`rounded-[18px] p-2.5 w-[316px] sm:w-[338px] select-none border ${
-          isMythic
+          isGalassia
+            ? 'galassia-card-frame border-[#e7a6ff]'
+            : isToken
+            ? 'token-card-frame border-[#7cf6ff]'
+            : isMythic
             ? 'mythic-card-frame border-[#fff4bd]'
             : isHolo
             ? 'holo-card-frame border-[#fff3ba]'
+            : isUseless
+            ? 'useless-card-frame border-[#7a7368]'
             : 'wood-frame border-[#b88b4a]/60'
         }`}
       >
         <div
           className={`relative rounded-[12px] overflow-hidden border flex flex-col ${
-            isMythic
+            isGalassia
+              ? 'bg-gradient-to-b from-[#230b42] via-[#17082d] to-[#280f4a] text-[#f9eaff] border-[#d38cff]'
+              : isToken
+              ? 'bg-gradient-to-b from-[#0f242e] via-[#122e36] to-[#1f2014] text-[#f7fbff] border-[#42e8ff]'
+              : isMythic
               ? 'bg-gradient-to-b from-[#fff8de] via-[#eef7ec] to-[#f8ecc9] text-[#1e180c] border-[#c48d24]'
               : isHolo
               ? 'bg-gradient-to-b from-[#fbf5df] via-[#eef7f4] to-[#f2e4fc] text-[#221a12] border-[#a88234]'
+              : isUseless
+              ? 'bg-[#ded6c6] text-[#3b342b] border-[#6e6659]'
               : 'parchment-surface border-[#5e3d20]'
           }`}
         >
+          {isGalassia && (
+            <div aria-hidden="true" className="galassia-foil-sheen pointer-events-none absolute inset-0 z-10" />
+          )}
+          {isToken && (
+            <div aria-hidden="true" className="token-foil-sheen pointer-events-none absolute inset-0 z-10" />
+          )}
           {isMythic && (
             <div aria-hidden="true" className="mythic-foil-sheen pointer-events-none absolute inset-0 z-10" />
           )}
@@ -183,16 +224,26 @@ export const GameCard: React.FC<GameCardProps> = ({
 
           <div
             className={`relative z-0 flex items-center justify-between gap-2 px-3 py-2.5 border-b ${
-              isMythic
+              isGalassia
+                ? 'border-[#b966ff]/65 bg-gradient-to-r from-[#2e0e57] via-[#481678] to-[#2e0e57]'
+                : isToken
+                ? 'border-[#42e8ff]/60 bg-gradient-to-r from-[#0e242e] via-[#173d47] to-[#29200a]'
+                : isMythic
                 ? 'border-[#d6ab49] bg-gradient-to-r from-[#fff3c2] via-[#e2f7eb] to-[#ffe699]'
                 : isHolo
                 ? 'border-[#b9a0d4] bg-gradient-to-r from-[#fff3cc] via-[#e4fbf6] to-[#f4e5ff]'
+                : isUseless
+                ? 'border-[#9e9484] bg-[#cfc6b4]'
                 : 'border-[#c9b38c] bg-[#efe2c6]'
             }`}
           >
             <span
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border whitespace-nowrap shrink-0 ${
-                isMythic
+                isGalassia
+                  ? 'bg-[#19052e] text-[#ffd86b] border-[#e7a6ff]'
+                  : isToken
+                  ? 'bg-[#091b22] text-[#42e8ff] border-[#42e8ff]/80'
+                  : isMythic
                   ? 'bg-[#172c1f] text-[#ffe47a] border-[#f0be46]'
                   : isHolo
                   ? 'bg-[#211b33] text-[#a6fff1] border-[#8df0e2]'
@@ -200,49 +251,91 @@ export const GameCard: React.FC<GameCardProps> = ({
               }`}
             >
               {getCategoryIcon(def.category, def.id)}
-              <span>{isMythic ? 'MITICA' : isHolo ? 'HOLO' : def.category.split(' ')[0]}</span>
+              <span>
+                {mysteryMode
+                  ? '???'
+                  : isGalassia
+                  ? 'GALASSIA'
+                  : isToken
+                  ? 'TOKEN'
+                  : isMythic
+                  ? 'MITICA'
+                  : isHolo
+                  ? 'HOLO'
+                  : def.category.split(' ')[0]}
+              </span>
             </span>
 
-            <h3 className="font-display font-bold text-base text-[#2a1d12] text-center leading-tight truncate">
-              {def.name}
+            <h3
+              className={`font-display font-bold text-base text-center leading-tight truncate ${
+                isGalassia || isToken ? 'text-[#fff7d1]' : 'text-[#2a1d12]'
+              }`}
+            >
+              {mysteryMode ? '???' : def.name}
             </h3>
 
             <span
               className={`font-mono-num text-xs font-bold px-2 py-0.5 rounded-md border whitespace-nowrap shrink-0 ${
-                isMythic
+                isGalassia
+                  ? 'bg-[#1b0633] text-[#ffd86b] border-[#ffd86b]/70'
+                  : isToken
+                  ? 'bg-[#091b22] text-[#ffe169] border-[#ffd24d]/80'
+                  : isMythic
                   ? 'bg-[#172c1f] text-[#7cf7b8] border-[#6ef2b4]'
                   : isHolo
                   ? 'bg-[#211b33] text-[#ffe985] border-[#f0c050]'
                   : 'bg-[#3a2614] text-[#f7dca1] border-[#b8893f]'
               }`}
             >
-              {def.badgeText}
+              {mysteryMode ? '???' : def.badgeText}
             </span>
           </div>
 
           <div
             className={`relative z-0 p-2.5 pb-1.5 ${
-              isMythic ? 'bg-[#e6f0e4]' : isHolo ? 'bg-[#e8eff3]' : 'bg-[#e6d5b3]'
+              isGalassia
+                ? 'bg-[#16072b]'
+                : isToken
+                ? 'bg-[#0c1d24]'
+                : isMythic
+                ? 'bg-[#e6f0e4]'
+                : isHolo
+                ? 'bg-[#e8eff3]'
+                : 'bg-[#e6d5b3]'
             }`}
           >
             <div
               className={`relative aspect-[4/3] w-full rounded-[8px] overflow-hidden border-2 ${
-                isMythic
+                isGalassia
+                  ? 'border-[#d38cff]'
+                  : isToken
+                  ? 'border-[#42e8ff]'
+                  : isMythic
                   ? 'border-[#d9a22e]'
                   : isHolo
                   ? 'border-[#96d8ce]'
                   : 'border-[#6e4a27]'
               }`}
             >
-              <CardArtwork cardId={cardId} />
-              {isHolo && (
+              <CardArtwork cardId={cardId} mysteryMode={mysteryMode} />
+              {!mysteryMode && isHolo && (
                 <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#191528]/85 border border-[#9af7e6]/80 text-[10px] font-mono-num font-bold text-[#a6fff1] tracking-wider shadow">
                   1 SU 40 · HOLO
                 </span>
               )}
-              {isMythic && (
+              {!mysteryMode && isMythic && (
                 <span className="absolute top-2 right-2 px-2.5 py-0.5 rounded-full bg-[#13261b]/92 border border-[#ffd65c] text-[10px] font-mono-num font-bold text-[#ffe685] tracking-wider shadow">
                   1 SU 100 · MITICA
+                </span>
+              )}
+              {!mysteryMode && isToken && (
+                <span className="absolute top-2 right-2 px-2.5 py-0.5 rounded-full bg-[#091b22]/94 border border-[#42e8ff] text-[10px] font-mono-num font-bold text-[#ffe169] tracking-wider shadow">
+                  1 SU 137 MILA · TOKEN
+                </span>
+              )}
+              {!mysteryMode && isGalassia && (
+                <span className="absolute top-2 right-2 px-2.5 py-0.5 rounded-full bg-[#22073d]/92 border border-[#e7a6ff] text-[10px] font-mono-num font-bold text-[#ffe685] tracking-wider shadow">
+                  SUPREMA · GALASSIA
                 </span>
               )}
             </div>
@@ -250,41 +343,73 @@ export const GameCard: React.FC<GameCardProps> = ({
 
           <div
             className={`relative z-0 px-3 py-1 text-center text-xs font-bold border-y ${
-              isMythic
+              isGalassia
+                ? 'bg-[#2a0b4a] text-[#f2cfff] border-[#d38cff]/60'
+                : isToken
+                ? 'bg-[#0c232b] text-[#7cf6ff] border-[#42e8ff]/55'
+                : isMythic
                 ? 'bg-[#172c1f] text-[#ffe485] border-[#f0be46]/70'
                 : isHolo
                 ? 'bg-[#211b33] text-[#c7fff5] border-[#8df0e2]/60'
                 : 'bg-[#4c331c] text-[#f4e4c1] border-[#9c7238]'
             }`}
           >
-            {def.subtype}
+            {mysteryMode ? '???' : def.subtype}
           </div>
 
-          <div className="relative z-0 parchment-box px-3.5 py-3 flex flex-col gap-1.5 min-h-[120px]">
-            <div className="font-display font-bold text-sm text-[#6d451c]">
-              {def.effectTitle}
+          <div
+            className={`relative z-0 px-3.5 py-3 flex flex-col gap-1.5 min-h-[120px] ${
+              isGalassia
+                ? 'bg-[#190830] text-[#f6e8ff]'
+                : isToken
+                ? 'bg-[#10262e] text-[#eefaff]'
+                : 'parchment-box'
+            }`}
+          >
+            <div
+              className={`font-display font-bold text-sm ${
+                isGalassia ? 'text-[#ffd86b]' : isToken ? 'text-[#ffe169]' : 'text-[#6d451c]'
+              }`}
+            >
+              {mysteryMode ? '???' : def.effectTitle}
             </div>
-            <p className="text-[13.5px] font-semibold leading-[1.45] text-[#2c2015]">
-              {def.ruleText}
+            <p
+              className={`text-[13.5px] font-semibold leading-[1.45] ${
+                isGalassia ? 'text-[#f3dcff]' : isToken ? 'text-[#d9f7ff]' : 'text-[#2c2015]'
+              }`}
+            >
+              {mysteryMode ? '???' : def.ruleText}
             </p>
-            <p className="text-xs italic text-[#69523b] leading-snug pt-1.5 border-t border-[#d8c5a0]">
-              {def.flavorText}
+            <p
+              className={`text-xs italic leading-snug pt-1.5 border-t ${
+                isGalassia
+                  ? 'text-[#cfa6f0] border-[#8e52c4]/40'
+                  : isToken
+                  ? 'text-[#9bd4de] border-[#3daec4]/35'
+                  : 'text-[#69523b] border-[#d8c5a0]'
+              }`}
+            >
+              {mysteryMode ? '???' : def.flavorText}
             </p>
           </div>
 
           <div
-            className={`relative z-0 flex items-center justify-between px-3 py-1.5 border-t text-[11px] font-semibold text-[#4c3824] ${
-              isMythic
-                ? 'bg-gradient-to-r from-[#faecc0] via-[#dff3e7] to-[#f8e4a8] border-[#d6ab49]'
+            className={`relative z-0 flex items-center justify-between px-3 py-1.5 border-t text-[11px] font-semibold ${
+              isGalassia
+                ? 'bg-[#240a40] text-[#e7c4ff] border-[#b966ff]/50'
+                : isToken
+                ? 'bg-[#091c24] text-[#9ef7ff] border-[#42e8ff]/45'
+                : isMythic
+                ? 'bg-gradient-to-r from-[#faecc0] via-[#dff3e7] to-[#f8e4a8] text-[#4c3824] border-[#d6ab49]'
                 : isHolo
-                ? 'bg-gradient-to-r from-[#f8ebca] via-[#e4f9f5] to-[#efe0fc] border-[#b9a0d4]'
-                : 'bg-[#e3d1ae] border-[#c9b38c]'
+                ? 'bg-gradient-to-r from-[#f8ebca] via-[#e4f9f5] to-[#efe0fc] text-[#4c3824] border-[#b9a0d4]'
+                : 'bg-[#e3d1ae] text-[#4c3824] border-[#c9b38c]'
             }`}
           >
             <span className="font-mono-num">
-              {def.code} · {def.rarity}
+              {mysteryMode ? '??? · ???' : `${def.code} · ${def.rarity}`}
             </span>
-            <span>Mario &amp; Dasti</span>
+            <span>{mysteryMode ? '???' : 'Mario & Dasti'}</span>
           </div>
         </div>
       </div>
@@ -293,35 +418,67 @@ export const GameCard: React.FC<GameCardProps> = ({
 
   return (
     <motion.div
-      whileHover={playable || discardMode ? { y: -16, scale: 1.05, rotate: 0 } : { y: -3 }}
-      whileTap={{ scale: 0.95 }}
-      transition={{ type: 'spring', stiffness: 460, damping: 24 }}
-      className={`group relative rounded-[15px] p-[5px] w-[124px] sm:w-[164px] shrink-0 border-2 transition-opacity duration-200 ${
-        isMythic ? 'mythic-card-frame' : isHolo ? 'holo-card-frame' : 'bg-[#f4ebd6]'
+      whileHover={playable || discardMode ? { y: -18, scale: 1.055, rotate: 0 } : { y: -4 }}
+      whileTap={{ scale: 0.94 }}
+      transition={{ type: 'spring', stiffness: 360, damping: 22, mass: 0.9 }}
+      className={`group relative rounded-[15px] p-[5px] w-[124px] sm:w-[164px] shrink-0 border-2 transition-[opacity,box-shadow,border-color] duration-300 ${
+        isGalassia
+          ? 'galassia-card-frame'
+          : isToken
+          ? 'token-card-frame'
+          : isMythic
+          ? 'mythic-card-frame'
+          : isHolo
+          ? 'holo-card-frame'
+          : isUseless
+          ? 'useless-card-frame'
+          : 'bg-gradient-to-b from-[#f9f1de] to-[#ecdfc0]'
       } ${
         discardMode
-          ? 'border-[#e07b5c] ring-2 ring-[#e07b5c]/60 shadow-[0_14px_28px_rgba(0,0,0,0.5)]'
+          ? 'border-[#e07b5c] ring-2 ring-[#e07b5c]/65 shadow-[0_14px_28px_rgba(0,0,0,0.5)]'
+          : isGalassia && playable
+          ? 'border-[#e7a6ff] shadow-[0_16px_36px_-6px_rgba(24,8,44,0.9),0_0_28px_rgba(195,94,255,0.6)]'
+          : isToken && playable
+          ? 'border-[#7cf6ff] shadow-[0_16px_36px_-6px_rgba(6,24,30,0.9),0_0_28px_rgba(66,232,255,0.55)]'
           : isMythic && playable
-          ? 'border-[#fff2b2] shadow-[0_14px_34px_-6px_rgba(12,18,14,0.85),0_0_26px_rgba(255,212,84,0.5)]'
+          ? 'border-[#fff2b2] shadow-[0_16px_36px_-6px_rgba(12,18,14,0.85),0_0_26px_rgba(255,212,84,0.5)]'
           : isHolo && playable
-          ? 'border-[#fff2b2] shadow-[0_14px_30px_-6px_rgba(12,18,24,0.82),0_0_24px_rgba(140,245,230,0.42)]'
+          ? 'border-[#fff2b2] shadow-[0_16px_32px_-6px_rgba(12,18,24,0.82),0_0_24px_rgba(140,245,230,0.42)]'
           : playable
-          ? 'border-[#ebd08a] shadow-[0_14px_28px_-6px_rgba(6,10,7,0.75),0_0_16px_rgba(235,208,138,0.18)]'
-          : 'border-[#c4b08b]/70 opacity-50 hover:opacity-85 shadow-[0_8px_18px_rgba(0,0,0,0.4)]'
+          ? 'border-[#ebd08a] shadow-[0_14px_28px_-6px_rgba(6,10,7,0.75),0_0_16px_rgba(235,208,138,0.18)] hover:border-[#fff0ba] hover:shadow-[0_20px_36px_-6px_rgba(6,10,7,0.85),0_0_22px_rgba(240,192,80,0.34)]'
+          : 'border-[#c4b08b]/65 opacity-55 hover:opacity-85 shadow-[0_8px_18px_rgba(0,0,0,0.4)]'
       }`}
     >
       <button
         type="button"
         onClick={onClick}
-        title={disabledReason || def.ruleText}
+        title={mysteryMode ? '???' : disabledReason || def.ruleText}
         className={`relative w-full h-full rounded-[10px] overflow-hidden border flex flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0c050] cursor-pointer ${
-          isMythic
+          isGalassia
+            ? 'bg-gradient-to-b from-[#250b45] via-[#18072e] to-[#2c0e52] border-[#d38cff]/80'
+            : isToken
+            ? 'bg-gradient-to-b from-[#0e252e] via-[#122e36] to-[#1d1c0d] border-[#42e8ff]/80'
+            : isMythic
             ? 'bg-gradient-to-b from-[#fff7dc] via-[#edf7ed] to-[#faecc4] border-[#c48d24]/80'
             : isHolo
             ? 'bg-gradient-to-b from-[#fbf5df] via-[#ecfaf6] to-[#f4e8ff] border-[#8b7ab8]/70'
+            : isUseless
+            ? 'bg-[#cfc6b4] border-[#6e6659]/75'
             : 'bg-[#faf4e6] border-[#7d5b2e]/55'
         }`}
       >
+        {playable && !isUseless && !isGalassia && !isToken && !isMythic && !isHolo && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-tr from-transparent via-white/25 to-transparent"
+          />
+        )}
+        {isGalassia && (
+          <div aria-hidden="true" className="galassia-foil-sheen pointer-events-none absolute inset-0 z-10" />
+        )}
+        {isToken && (
+          <div aria-hidden="true" className="token-foil-sheen pointer-events-none absolute inset-0 z-10" />
+        )}
         {isMythic && (
           <div aria-hidden="true" className="mythic-foil-sheen pointer-events-none absolute inset-0 z-10" />
         )}
@@ -330,40 +487,78 @@ export const GameCard: React.FC<GameCardProps> = ({
         )}
         <div
           className={`relative flex items-center justify-between gap-1 px-2.5 py-2 border-b ${
-            isMythic
+            isGalassia
+              ? 'bg-gradient-to-r from-[#2e0e57] via-[#481678] to-[#2e0e57] border-[#b966ff]/70'
+              : isToken
+              ? 'bg-gradient-to-r from-[#0c222b] via-[#153a44] to-[#291e08] border-[#42e8ff]/65'
+              : isMythic
               ? 'bg-gradient-to-r from-[#fff3c2] via-[#e2f7eb] to-[#ffe699] border-[#d6ab49]'
               : isHolo
               ? 'bg-gradient-to-r from-[#fff3cf] via-[#e5fbf6] to-[#f2e4ff] border-[#bca6d9]/80'
+              : isUseless
+              ? 'bg-[#bdb3a0] border-[#8a8070]'
               : 'bg-[#f6eedb] border-[#d9c7a3]/80'
           }`}
         >
-          <span className="font-display font-bold text-[13.5px] sm:text-[14px] text-[#261a0e] truncate">
-            {def.name}
+          <span
+            className={`font-display font-bold text-[13.5px] sm:text-[14px] truncate ${
+              isGalassia || isToken ? 'text-[#fff7d1]' : 'text-[#261a0e]'
+            }`}
+          >
+            {mysteryMode ? '???' : def.name}
           </span>
           <span
             className={`font-mono-num text-[11px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
-              isMythic
+              isGalassia
+                ? 'bg-[#19052e] text-[#ffd86b]'
+                : isToken
+                ? 'bg-[#091b22] text-[#42e8ff]'
+                : isMythic
                 ? 'bg-[#172c1f] text-[#ffe47a]'
                 : isHolo
                 ? 'bg-[#211b33] text-[#a6fff1]'
                 : 'bg-[#3a2614] text-[#ffe08a]'
             }`}
           >
-            {def.badgeText}
+            {mysteryMode ? '???' : def.badgeText}
           </span>
         </div>
 
-        <div className={`relative p-1.5 ${isMythic ? 'bg-[#e6f0e4]' : isHolo ? 'bg-[#e7eff4]' : 'bg-[#f4ead4]'}`}>
+        <div
+          className={`relative p-1.5 ${
+            isGalassia
+              ? 'bg-[#18072e]'
+              : isToken
+              ? 'bg-[#0c1d24]'
+              : isMythic
+              ? 'bg-[#e6f0e4]'
+              : isHolo
+              ? 'bg-[#e7eff4]'
+              : isUseless
+              ? 'bg-[#c4baa6]'
+              : 'bg-[#f4ead4]'
+          }`}
+        >
           <div className="relative aspect-[4/3] w-full rounded-[6px] overflow-hidden border border-[#8e6a3c]/60">
-            <CardArtwork cardId={cardId} />
-            {isHolo && (
+            <CardArtwork cardId={cardId} mysteryMode={mysteryMode} />
+            {!mysteryMode && isHolo && (
               <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#1b1629]/85 text-[#a6fff1] text-[9px] font-mono-num font-bold border border-[#93f2e3]/60">
                 HOLO
               </span>
             )}
-            {isMythic && (
+            {!mysteryMode && isMythic && (
               <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#13261b]/90 text-[#ffe685] text-[9px] font-mono-num font-bold border border-[#ffd65c]/80">
                 MITICA · 1/100
+              </span>
+            )}
+            {!mysteryMode && isToken && (
+              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#091b22]/92 text-[#ffe169] text-[9px] font-mono-num font-bold border border-[#42e8ff]/80">
+                1/137 MILA
+              </span>
+            )}
+            {!mysteryMode && isGalassia && (
+              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#22073d]/90 text-[#e7a6ff] text-[9px] font-mono-num font-bold border border-[#e7a6ff]/80">
+                GALASSIA
               </span>
             )}
           </div>
@@ -371,11 +566,25 @@ export const GameCard: React.FC<GameCardProps> = ({
 
         <div
           className={`relative px-2.5 py-2 flex items-center justify-center ${
-            isMythic ? 'bg-[#faefcc]' : isHolo ? 'bg-[#f5f0ff]' : 'bg-[#faf4e6]'
+            isGalassia
+              ? 'bg-[#240a40]'
+              : isToken
+              ? 'bg-[#0a1f26]'
+              : isMythic
+              ? 'bg-[#faefcc]'
+              : isHolo
+              ? 'bg-[#f5f0ff]'
+              : isUseless
+              ? 'bg-[#cfc6b4]'
+              : 'bg-[#faf4e6]'
           }`}
         >
-          <span className="font-display font-bold text-[12px] sm:text-[12.5px] text-[#463119] truncate">
-            {discardMode ? 'Scarta' : getHandActionTag(cardId)}
+          <span
+            className={`font-display font-bold text-[12px] sm:text-[12.5px] truncate ${
+              isGalassia ? 'text-[#ffe685]' : isToken ? 'text-[#7cf6ff]' : 'text-[#463119]'
+            }`}
+          >
+            {mysteryMode ? '???' : discardMode ? 'Scarta' : getHandActionTag(cardId)}
           </span>
         </div>
       </button>
@@ -387,7 +596,7 @@ export const GameCard: React.FC<GameCardProps> = ({
             e.stopPropagation();
             onInspect(e);
           }}
-          aria-label={`Dettagli ${def.name}`}
+          aria-label={`Dettagli ${mysteryMode ? '???' : def.name}`}
           className="absolute bottom-9 right-2 z-20 w-8 h-8 rounded-full bg-[#23170d]/85 text-[#f7dca1] flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 hover:bg-[#3a2614] transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0c050] cursor-pointer"
         >
           <ZoomIn className="w-3.5 h-3.5" />
@@ -462,6 +671,14 @@ export const CardBack: React.FC<{
           labelColor: 'text-[#fff5cc]',
           countColor: 'text-[#ffd95e]',
           outerFrame: 'bg-gradient-to-br from-[#ffe47a] to-[#56e39f] border-[#fff2b2]',
+        };
+      case 'galassia_admin':
+        return {
+          bg: 'bg-gradient-to-br from-[#2a0845] via-[#4a1275] to-[#1a052e] border-[#e7a6ff]',
+          ring: 'border-[#ffd86b] bg-[#360d5e]/80 text-[#ffe685] shadow-[0_0_18px_rgba(218,120,255,0.6)]',
+          labelColor: 'text-[#f8e6ff]',
+          countColor: 'text-[#ffd86b]',
+          outerFrame: 'bg-gradient-to-br from-[#d975ff] to-[#ffd257] border-[#f4cbff]',
         };
       default:
         return {

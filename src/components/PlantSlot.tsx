@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Lock, Shield, ShieldCheck } from 'lucide-react';
+import { Shield, ShieldCheck } from 'lucide-react';
 import { CardId, PlantStack } from '../types/game';
 import { CardArtwork } from './CardArtwork';
 
@@ -41,7 +41,6 @@ export const PlantSlot: React.FC<PlantSlotProps> = ({
   const isProtected =
     ownerHasPlacca ||
     Boolean(plant.rootCard) ||
-    Boolean(plant.membraneCard) ||
     Boolean(plant.siliconeCard) ||
     Boolean(plant.crustCard);
 
@@ -66,8 +65,8 @@ export const PlantSlot: React.FC<PlantSlotProps> = ({
   };
 
   const growthSignature = `${topStageId}-${plant.rootCard ? 'r' : '0'}-${
-    plant.membraneCard ? 'm' : '0'
-  }-${plant.siliconeCard ? 's' : '0'}-${plant.crustCard ? 'c' : '0'}`;
+    plant.siliconeCard ? 's' : '0'
+  }-${plant.crustCard ? 'c' : '0'}`;
 
   const stackLayers =
     1 +
@@ -91,25 +90,25 @@ export const PlantSlot: React.FC<PlantSlotProps> = ({
       layout
       type="button"
       onClick={handleClick}
-      initial={{ opacity: 0, scale: 0.72, y: 18 }}
+      initial={{ opacity: 0, scale: 0.68, y: 22 }}
       animate={
         isValidTarget
-          ? { opacity: 1, scale: prefersReducedMotion ? 1.03 : [1.02, 1.06, 1.02], y: 0 }
+          ? { opacity: 1, scale: prefersReducedMotion ? 1.03 : [1.02, 1.07, 1.02], y: 0 }
           : plant.lilyCard && !prefersReducedMotion
-          ? { opacity: dimmed ? 0.42 : 1, scale: 1, y: [0, -2.5, 0] }
+          ? { opacity: dimmed ? 0.42 : 1, scale: 1, y: [0, -3.5, 0] }
           : { opacity: dimmed ? 0.42 : 1, scale: 1, y: 0 }
       }
-      exit={{ opacity: 0, scale: 0.75, y: 12 }}
-      whileHover={{ y: -5, scale: 1.03 }}
+      exit={{ opacity: 0, scale: 0.72, y: 14 }}
+      whileHover={{ y: -6, scale: 1.04 }}
       whileTap={{ scale: 0.94 }}
       transition={
         isValidTarget && !prefersReducedMotion
-          ? { duration: 1.05, repeat: Infinity, ease: 'easeInOut' }
+          ? { duration: 1.15, repeat: Infinity, ease: 'easeInOut' }
           : plant.lilyCard && !prefersReducedMotion
-          ? { duration: 3.4, repeat: Infinity, ease: 'easeInOut' }
-          : { type: 'spring', stiffness: 420, damping: 24 }
+          ? { duration: 3.6, repeat: Infinity, ease: 'easeInOut' }
+          : { type: 'spring', stiffness: 360, damping: 23 }
       }
-      className={`relative flex flex-col w-[104px] sm:w-[144px] rounded-[13px] sm:rounded-[14px] overflow-hidden border-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0c050] cursor-pointer ${stackShadow} ${
+      className={`relative flex flex-col w-[104px] sm:w-[144px] rounded-[13px] sm:rounded-[14px] overflow-hidden border-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0c050] cursor-pointer transition-colors duration-200 ${stackShadow} ${
         isValidTarget
           ? 'target-highlight border-[#ffe08a] bg-[#2a492f]'
           : plant.siliconeCard
@@ -117,7 +116,7 @@ export const PlantSlot: React.FC<PlantSlotProps> = ({
           : plant.crustCard
           ? 'border-[#df9962] bg-[#1e2d22] hover:border-[#f2b885]'
           : plant.lilyCard
-          ? 'border-[#ffd466] bg-[#1e2d22] hover:border-[#ffe89e]'
+          ? 'border-[#ffd466] bg-[#1e2d22] hover:border-[#ffe89e] shadow-[0_0_20px_rgba(255,212,102,0.22)]'
           : plant.sproutCard
           ? 'border-[#7ec866]/80 bg-[#1e2d22] hover:border-[#a2e88b]'
           : 'border-[#d6c29b]/70 bg-[#1e2d22] hover:border-[#f0c465]'
@@ -126,15 +125,15 @@ export const PlantSlot: React.FC<PlantSlotProps> = ({
       <motion.span
         key={growthSignature}
         aria-hidden="true"
-        initial={{ opacity: 0.92, scale: 0.68 }}
-        animate={{ opacity: 0, scale: 1.48 }}
-        transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
+        initial={{ opacity: 0.96, scale: 0.65 }}
+        animate={{ opacity: 0, scale: 1.56 }}
+        transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
         className={`pointer-events-none absolute inset-0 z-20 rounded-[14px] border-2 ${
           topStageId === 'giglio'
             ? 'border-[#ffe596]'
             : topStageId === 'germoglio'
             ? 'border-[#7ee089]'
-            : plant.siliconeCard || plant.membraneCard
+            : plant.siliconeCard
             ? 'border-[#8be4dc]'
             : plant.crustCard
             ? 'border-[#df9962]'
@@ -144,18 +143,27 @@ export const PlantSlot: React.FC<PlantSlotProps> = ({
 
       <motion.div
         key={topStageId}
-        initial={{ scale: 1.15, opacity: 0.72 }}
+        initial={{ scale: 1.18, opacity: 0.72 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-        className="relative h-[62px] sm:h-[82px] w-full bg-[#efe4cc]"
+        transition={{ type: 'spring', stiffness: 320, damping: 21 }}
+        className="relative h-[62px] sm:h-[82px] w-full bg-[#efe4cc] overflow-hidden"
       >
         <CardArtwork cardId={topStageId} />
 
+        {plant.lilyCard && !prefersReducedMotion && (
+          <motion.div
+            aria-hidden="true"
+            animate={{ opacity: [0.06, 0.24, 0.06] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,235,155,0.75),transparent_72%)]"
+          />
+        )}
+
         <motion.span
           key={displayPoints}
-          initial={{ scale: 1.32 }}
+          initial={{ scale: 1.36 }}
           animate={{ scale: 1 }}
-          transition={{ type: 'spring', stiffness: 450, damping: 16 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 16 }}
           className="absolute top-1 left-1 sm:top-1.5 sm:left-1.5 font-mono-num text-[11px] sm:text-sm font-bold px-1.5 sm:px-2 py-0.5 rounded-lg bg-[#23170d]/92 text-[#ffe08a] border border-[#d6aa4e]/80 shadow-md"
         >
           {displayPoints} PT
@@ -182,23 +190,12 @@ export const PlantSlot: React.FC<PlantSlotProps> = ({
               <Shield className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </span>
           )}
-          {plant.membraneCard && (
-            <span
-              title="Bloccata dalla Membrana"
-              className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#193d38]/92 text-[#93ede0] flex items-center justify-center shadow"
-            >
-              <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-            </span>
-          )}
         </div>
 
-        {plant.membraneCard && (
-          <div className="pointer-events-none absolute inset-0 bg-[#6fd1c1]/25 ring-2 ring-inset ring-[#93ede0]/85" />
-        )}
-        {plant.siliconeCard && !plant.membraneCard && (
+        {plant.siliconeCard && (
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#5bbab0]/15 via-transparent to-white/25 ring-2 ring-inset ring-[#9ef7e8]/70" />
         )}
-        {plant.crustCard && !plant.siliconeCard && !plant.membraneCard && (
+        {plant.crustCard && !plant.siliconeCard && (
           <div className="pointer-events-none absolute inset-0 ring-2 ring-inset ring-[#df9962]/70" />
         )}
       </motion.div>

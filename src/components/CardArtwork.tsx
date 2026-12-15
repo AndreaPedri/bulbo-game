@@ -5,6 +5,7 @@ import { CardId } from '../types/game';
 interface CardArtworkProps {
   cardId: CardId;
   className?: string;
+  mysteryMode?: boolean;
 }
 
 const SvgFallbackOrArt: React.FC<{ cardId: CardId }> = ({ cardId }) => {
@@ -145,29 +146,6 @@ const SvgFallbackOrArt: React.FC<{ cardId: CardId }> = ({ cardId }) => {
           <circle cx="88" cy="42" r="14" fill="url(#bubble)" stroke="#ffffff" strokeWidth="1.2" />
           <circle cx="196" cy="116" r="10" fill="url(#bubble)" stroke="#ffffff" strokeWidth="1" />
           <circle cx="42" cy="64" r="9" fill="url(#bubble)" stroke="#ffffff" strokeWidth="1" />
-        </svg>
-      );
-
-    case 'membrana':
-      return (
-        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
-          <defs>
-            <radialGradient id="domeGrad" cx="50%" cy="35%" r="60%">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
-              <stop offset="60%" stopColor="#a7dfd1" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#569e8e" stopOpacity="0.7" />
-            </radialGradient>
-          </defs>
-          <rect width="240" height="180" fill="#e6eee0" />
-          <path d="M0 144 Q120 132 240 144 L240 180 L0 180 Z" fill="#4f3722" />
-          {/* Sprout inside */}
-          <path d="M120 140 L120 74" stroke="#3c6e37" strokeWidth="5" strokeLinecap="round" />
-          <path d="M120 104 C98 98, 84 82, 82 68 C100 70, 114 84, 120 104 Z" fill="#6ca853" stroke="#2c4e24" strokeWidth="1.6" />
-          <path d="M120 92 C142 84, 156 68, 160 54 C140 58, 126 72, 120 92 Z" fill="#6ca853" stroke="#2c4e24" strokeWidth="1.6" />
-          {/* Protective Membrane Dome */}
-          <path d="M50 144 C50 62, 84 26, 120 26 C156 26, 190 62, 190 144 Z" fill="url(#domeGrad)" stroke="#3b7d70" strokeWidth="2.4" />
-          <path d="M62 138 C64 74, 90 38, 120 38 C150 38, 176 74, 178 138" fill="none" stroke="#ffffff" strokeWidth="2" strokeOpacity="0.75" strokeDasharray="10 6" />
-          <ellipse cx="94" cy="58" rx="14" ry="7" transform="rotate(-32 94 58)" fill="#ffffff" opacity="0.65" />
         </svg>
       );
 
@@ -653,14 +631,294 @@ const SvgFallbackOrArt: React.FC<{ cardId: CardId }> = ({ cardId }) => {
         </svg>
       );
 
+    case 'bulbo_inutile':
+      return (
+        <svg viewBox="0 0 240 176" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="dryBg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#d8d1c2" />
+              <stop offset="100%" stopColor="#b0a695" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="176" fill="url(#dryBg)" />
+          <path d="M0 144 Q120 135 240 144 L240 176 L0 176 Z" fill="#6b6154" />
+          <path d="M55 152 L82 158 M168 150 L142 159" stroke="#453e35" strokeWidth="1.5" strokeLinecap="round" />
+          {/* Wilted tiny drab bulb */}
+          <path
+            d="M120 76 C133 89, 138 110, 132 128 C126 136, 114 136, 108 128 C102 110, 107 89, 120 76 Z"
+            fill="#8c8273"
+            stroke="#4a4339"
+            strokeWidth="2.5"
+          />
+          <path
+            d="M120 76 Q104 62 93 84"
+            fill="none"
+            stroke="#737d5c"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+          />
+          <ellipse cx="91" cy="86" rx="8" ry="4" transform="rotate(-35 91 86)" fill="#848f6b" stroke="#454a37" strokeWidth="1.2" />
+          <path d="M113 108 Q120 103 127 108" fill="none" stroke="#4a4339" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="114" cy="99" r="1.8" fill="#4a4339" />
+          <circle cx="126" cy="99" r="1.8" fill="#4a4339" />
+          <text x="120" y="42" textAnchor="middle" fill="#635a4e" fontSize="18" fontWeight="800" fontFamily="Fredoka, sans-serif">
+            0 PT · ...
+          </text>
+        </svg>
+      );
+
+    case 'galassia_bulbonica':
+      return (
+        <svg viewBox="0 0 240 176" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <radialGradient id="galaxyVoid" cx="50%" cy="48%" r="72%">
+              <stop offset="0%" stopColor="#6b28cc" />
+              <stop offset="38%" stopColor="#260c54" />
+              <stop offset="100%" stopColor="#090316" />
+            </radialGradient>
+            <radialGradient id="galaxyCore" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stopColor="#fff8d6" />
+              <stop offset="45%" stopColor="#ffd35c" />
+              <stop offset="100%" stopColor="#b048ff" />
+            </radialGradient>
+          </defs>
+          <rect width="240" height="176" fill="url(#galaxyVoid)" />
+          {/* Cosmic Nebula Arms */}
+          <ellipse cx="120" cy="88" rx="92" ry="38" transform="rotate(-18 120 88)" fill="none" stroke="#c878ff" strokeWidth="5" opacity="0.28" />
+          <ellipse cx="120" cy="88" rx="76" ry="26" transform="rotate(14 120 88)" fill="none" stroke="#ffd257" strokeWidth="3.5" opacity="0.34" />
+          <ellipse cx="120" cy="88" rx="105" ry="52" transform="rotate(-8 120 88)" fill="none" stroke="#6ce0ff" strokeWidth="1.8" strokeDasharray="5 6" opacity="0.4" />
+          <circle cx="120" cy="88" r="46" fill="#9a42ff" opacity="0.22" />
+          {/* Stars */}
+          <circle cx="32" cy="28" r="1.8" fill="#fff6d1" />
+          <circle cx="64" cy="142" r="2.1" fill="#a8e8ff" />
+          <circle cx="198" cy="36" r="2.2" fill="#ffe17a" />
+          <circle cx="212" cy="128" r="1.8" fill="#f3a8ff" />
+          <circle cx="48" cy="96" r="1.4" fill="#ffffff" />
+          <circle cx="188" cy="82" r="1.5" fill="#ffffff" />
+          <circle cx="152" cy="22" r="1.6" fill="#ffd257" />
+          <circle cx="88" cy="26" r="1.5" fill="#e2a8ff" />
+          {/* Galactic Cosmic Bulb */}
+          <path
+            d="M120 40 C138 62, 150 84, 140 112 C132 126, 108 126, 100 112 C90 84, 102 62, 120 40 Z"
+            fill="url(#galaxyCore)"
+            stroke="#fff7d6"
+            strokeWidth="2"
+          />
+          <path d="M120 46 C112 72, 114 96, 120 118" fill="none" stroke="#ffffff" strokeWidth="1.5" opacity="0.7" />
+          <path d="M120 42 Q105 26 95 34 Q109 38 120 46 Z" fill="#ffd86b" stroke="#fff3c4" strokeWidth="1.1" />
+          <path d="M120 42 Q135 26 145 34 Q131 38 120 46 Z" fill="#ffd86b" stroke="#fff3c4" strokeWidth="1.1" />
+          <path d="M120 120 Q106 138 92 148 M120 120 Q134 138 148 148 M120 122 L120 156" fill="none" stroke="#ffd257" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'pedana_dasti':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="pedanaBg" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#dfead9" />
+              <stop offset="100%" stopColor="#c7d6b8" />
+            </linearGradient>
+            <linearGradient id="pedanaWood" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#d99f54" />
+              <stop offset="50%" stopColor="#9c6528" />
+              <stop offset="100%" stopColor="#5e3a14" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#pedanaBg)" />
+          <path d="M0 144 Q120 134 240 144 L240 180 L0 180 Z" fill="#3c5e34" />
+          {/* Raised wooden & brass botanical podium */}
+          <polygon points="36,136 204,136 184,108 56,108" fill="url(#pedanaWood)" stroke="#3b230b" strokeWidth="2.4" />
+          <rect x="36" y="136" width="168" height="18" rx="4" fill="#6b421a" stroke="#3b230b" strokeWidth="2.2" />
+          <rect x="46" y="141" width="148" height="5" rx="2" fill="#f0c050" opacity="0.85" />
+          {/* Flanking brass posts */}
+          <rect x="52" y="96" width="8" height="16" rx="2" fill="#e6b34d" stroke="#472d0b" strokeWidth="1.4" />
+          <rect x="180" y="96" width="8" height="16" rx="2" fill="#e6b34d" stroke="#472d0b" strokeWidth="1.4" />
+          {/* Radiant Lily standing proudly on the Pedana */}
+          <path d="M120 118 L120 66" stroke="#336930" strokeWidth="4.5" strokeLinecap="round" />
+          <path d="M120 74 C98 66, 92 40, 108 32 C116 48, 120 62, 120 74 Z" fill="#fffdf2" stroke="#7a5622" strokeWidth="1.6" />
+          <path d="M120 74 C142 66, 148 40, 132 32 C124 48, 120 62, 120 74 Z" fill="#fffdf2" stroke="#7a5622" strokeWidth="1.6" />
+          <path d="M120 70 C110 48, 114 26, 120 18 C126 26, 130 48, 120 70 Z" fill="#fff2b5" stroke="#8c5f1e" strokeWidth="1.6" />
+          <circle cx="82" cy="48" r="2.8" fill="#f0c050" />
+          <circle cx="158" cy="46" r="2.8" fill="#f0c050" />
+        </svg>
+      );
+
+    case 'marmitta_dasti':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="marmittaBg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#28231e" />
+              <stop offset="100%" stopColor="#4a3822" />
+            </linearGradient>
+            <linearGradient id="chromePipe" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#fff6db" />
+              <stop offset="45%" stopColor="#c9a86a" />
+              <stop offset="100%" stopColor="#6b5028" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#marmittaBg)" />
+          {/* Speed streak lines */}
+          <path d="M16 48 L88 48 M28 134 L104 134" stroke="#f0c050" strokeWidth="2.5" strokeLinecap="round" opacity="0.45" />
+          {/* Exhaust pipe + muffler canister */}
+          <path d="M24 112 L74 112 C84 112, 88 94, 98 94 L116 94" fill="none" stroke="url(#chromePipe)" strokeWidth="14" strokeLinecap="round" />
+          <rect x="92" y="66" width="96" height="48" rx="18" fill="url(#chromePipe)" stroke="#2e1f0d" strokeWidth="2.6" />
+          <rect x="110" y="72" width="16" height="36" rx="4" fill="#d98926" opacity="0.85" />
+          {/* Twin outlet */}
+          <path d="M186 78 L212 72 L212 104 L186 100 Z" fill="#9c7a44" stroke="#2e1f0d" strokeWidth="2" />
+          {/* Botanical turbo flames & leaves */}
+          <path d="M206 88 C222 76, 232 82, 236 90 C228 98, 218 100, 206 88 Z" fill="#6ef2a4" stroke="#1d5935" strokeWidth="1.5" />
+          <circle cx="218" cy="64" r="6" fill="#ffe078" opacity="0.85" />
+          <circle cx="228" cy="112" r="5" fill="#8df5d2" opacity="0.8" />
+          <text x="140" y="96" textAnchor="middle" fill="#2d1a07" fontSize="13" fontWeight="800" fontFamily="Fredoka, sans-serif">
+            +1 AZIONE
+          </text>
+        </svg>
+      );
+
+    case 'galleria_dasti':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="galleriaBg" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#1b2b36" />
+              <stop offset="100%" stopColor="#2b3d2b" />
+            </linearGradient>
+            <radialGradient id="galleryGlow" cx="50%" cy="46%" r="54%">
+              <stop offset="0%" stopColor="#fff3bd" stopOpacity="0.95" />
+              <stop offset="65%" stopColor="#d99f42" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#1b2b36" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#galleriaBg)" />
+          <circle cx="120" cy="84" r="78" fill="url(#galleryGlow)" />
+          {/* Stone and brass botanical arch gallery */}
+          <path d="M24 156 L24 72 C24 28, 216 28, 216 72 L216 156 Z" fill="#3a291a" stroke="#e6b34d" strokeWidth="3" />
+          <path d="M48 156 L48 78 C48 46, 192 46, 192 78 L192 156 Z" fill="#1e3124" stroke="#8fd1a6" strokeWidth="2" />
+          {/* Perspective arches */}
+          <path d="M72 156 L72 86 C72 62, 168 62, 168 86 L168 156" fill="none" stroke="#f0c050" strokeWidth="1.8" opacity="0.6" />
+          <path d="M94 156 L94 94 C94 76, 146 76, 146 94 L146 156" fill="none" stroke="#9be6b8" strokeWidth="1.4" opacity="0.5" />
+          {/* Framed glowing golden bulb inside gallery */}
+          <rect x="100" y="94" width="40" height="48" rx="6" fill="#2c1d10" stroke="#ffe085" strokeWidth="2" />
+          <path d="M120 102 C125 110, 132 118, 130 128 C128 134, 124 136, 120 136 C116 136, 112 134, 110 128 C108 118, 115 110, 120 102 Z" fill="#f5c049" />
+          {/* Hanging ivy */}
+          <path d="M38 48 Q58 68 48 92 M202 48 Q182 68 192 92" stroke="#6cc26e" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'token_dasti':
+      return (
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="tokenBg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#0b1f2e" />
+              <stop offset="50%" stopColor="#132d33" />
+              <stop offset="100%" stopColor="#291d08" />
+            </linearGradient>
+            <radialGradient id="tokenAura" cx="50%" cy="48%" r="56%">
+              <stop offset="0%" stopColor="#fffbe0" stopOpacity="0.98" />
+              <stop offset="32%" stopColor="#42e8ff" stopOpacity="0.52" />
+              <stop offset="68%" stopColor="#ffb82b" stopOpacity="0.26" />
+              <stop offset="100%" stopColor="#0b1f2e" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="tokenGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fff5b8" />
+              <stop offset="45%" stopColor="#ffd047" />
+              <stop offset="100%" stopColor="#b87010" />
+            </linearGradient>
+            <linearGradient id="tokenPrism" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#b8ffff" />
+              <stop offset="50%" stopColor="#2ce6ff" />
+              <stop offset="100%" stopColor="#14b89c" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#tokenBg)" />
+          <circle cx="120" cy="88" r="88" fill="url(#tokenAura)" />
+          {/* Victory Medallion Starburst */}
+          <g opacity="0.4" stroke="#42e8ff" strokeWidth="1.5">
+            <line x1="120" y1="6" x2="120" y2="170" />
+            <line x1="36" y1="88" x2="204" y2="88" />
+            <line x1="60" y1="28" x2="180" y2="148" />
+            <line x1="180" y1="28" x2="60" y2="148" />
+          </g>
+          {/* Side winged laurels (Fortnite medallion silhouette) */}
+          <path d="M58 94 L32 70 L46 94 L28 106 L58 112 Z" fill="url(#tokenGold)" stroke="#472a04" strokeWidth="1.6" />
+          <path d="M182 94 L208 70 L194 94 L212 106 L182 112 Z" fill="url(#tokenGold)" stroke="#472a04" strokeWidth="1.6" />
+          {/* Outer Octagonal Victory Token Coin */}
+          <polygon
+            points="120,24 166,44 184,88 166,132 120,152 74,132 56,88 74,44"
+            fill="url(#tokenGold)"
+            stroke="#fff7c7"
+            strokeWidth="2.6"
+          />
+          <polygon
+            points="120,34 158,50 173,88 158,126 120,142 82,126 67,88 82,50"
+            fill="#142930"
+            stroke="#ffdf70"
+            strokeWidth="2"
+          />
+          {/* Inner glowing cyan prism core + golden botanical emblem */}
+          <polygon
+            points="120,46 150,88 120,130 90,88"
+            fill="url(#tokenPrism)"
+            stroke="#ffffff"
+            strokeWidth="1.8"
+          />
+          <path d="M120 112 L120 74" stroke="#0d262b" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M120 88 C104 82, 100 66, 112 60 C118 70, 120 80, 120 88 Z" fill="#fff7c2" stroke="#0d262b" strokeWidth="1.2" />
+          <path d="M120 88 C136 82, 140 66, 128 60 C122 70, 120 80, 120 88 Z" fill="#fff7c2" stroke="#0d262b" strokeWidth="1.2" />
+          {/* Orbiting mythic sparkles */}
+          <circle cx="52" cy="40" r="3" fill="#42e8ff" />
+          <circle cx="188" cy="40" r="3" fill="#ffe169" />
+          <circle cx="48" cy="138" r="2.8" fill="#ffe169" />
+          <circle cx="192" cy="138" r="2.8" fill="#42e8ff" />
+        </svg>
+      );
+
     default:
       return null;
   }
 };
 
-export const CardArtwork: React.FC<CardArtworkProps> = ({ cardId, className = '' }) => {
+export const CardArtwork: React.FC<CardArtworkProps> = ({
+  cardId,
+  className = '',
+  mysteryMode = false,
+}) => {
   const def = CARD_DEFINITIONS[cardId];
   const [imgFailed, setImgFailed] = useState(false);
+
+  if (mysteryMode) {
+    return (
+      <div className={`relative w-full h-full overflow-hidden bg-[#170c29] ${className}`}>
+        <svg viewBox="0 0 240 176" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <radialGradient id="mysteryGlow" cx="50%" cy="50%" r="65%">
+              <stop offset="0%" stopColor="#4f2288" />
+              <stop offset="60%" stopColor="#1e0b38" />
+              <stop offset="100%" stopColor="#0d051a" />
+            </radialGradient>
+          </defs>
+          <rect width="240" height="176" fill="url(#mysteryGlow)" />
+          <circle cx="120" cy="88" r="56" fill="none" stroke="#d594ff" strokeWidth="1.4" strokeDasharray="4 6" opacity="0.55" />
+          <circle cx="120" cy="88" r="38" fill="none" stroke="#ffd257" strokeWidth="1.2" opacity="0.45" />
+          <text
+            x="120"
+            y="100"
+            textAnchor="middle"
+            fill="#f7e2ff"
+            fontSize="40"
+            fontWeight="800"
+            fontFamily="Fredoka, sans-serif"
+            letterSpacing="4"
+          >
+            ???
+          </text>
+        </svg>
+      </div>
+    );
+  }
 
   if (def.imagePath && !imgFailed) {
     return (

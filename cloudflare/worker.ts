@@ -108,6 +108,7 @@ export class BulbiLobbyDurableObject extends DurableObject<Env> {
       bio: meta.bio,
       status: meta.matchId ? 'busy' : 'available',
       profile: meta.profile,
+      isAdmin: Boolean(meta.isAdmin),
     }));
     const encoded = JSON.stringify({ type: 'presence:list', players } satisfies ServerWsMessage);
     for (const { ws } of entries) {
@@ -188,6 +189,7 @@ export class BulbiLobbyDurableObject extends DurableObject<Env> {
         opponentName: p2.meta.name,
         opponentBio: p2.meta.bio,
         opponentProfile: p2.meta.profile,
+        opponentIsAdmin: Boolean(p2.meta.isAdmin),
         state: projectStateForSeat(match.state, 'p1', p1.meta.name, p2.meta.name),
       },
     });
@@ -199,6 +201,7 @@ export class BulbiLobbyDurableObject extends DurableObject<Env> {
         opponentName: p1.meta.name,
         opponentBio: p1.meta.bio,
         opponentProfile: p1.meta.profile,
+        opponentIsAdmin: Boolean(p1.meta.isAdmin),
         state: projectStateForSeat(match.state, 'p2', p2.meta.name, p1.meta.name),
       },
     });
@@ -260,6 +263,7 @@ export class BulbiLobbyDurableObject extends DurableObject<Env> {
         name: defaultName,
         bio: '',
         profile: { ...DEFAULT_COSMETICS },
+        isAdmin: false,
         matchId: null,
       };
 
@@ -318,6 +322,9 @@ export class BulbiLobbyDurableObject extends DurableObject<Env> {
         if (msg.profile) {
           meta.profile = sanitizeCosmetics(msg.profile);
         }
+        if (typeof msg.isAdmin === 'boolean') {
+          meta.isAdmin = msg.isAdmin;
+        }
         this.setMeta(ws, meta);
         this.send(ws, { type: 'presence:welcome', selfId: meta.id, name: meta.name });
         this.broadcastPresence();
@@ -336,6 +343,9 @@ export class BulbiLobbyDurableObject extends DurableObject<Env> {
         meta.profile = sanitizeCosmetics(msg.profile);
         if (typeof msg.bio === 'string') {
           meta.bio = sanitizeBio(msg.bio);
+        }
+        if (typeof msg.isAdmin === 'boolean') {
+          meta.isAdmin = msg.isAdmin;
         }
         this.setMeta(ws, meta);
         this.broadcastPresence();
@@ -386,6 +396,7 @@ export class BulbiLobbyDurableObject extends DurableObject<Env> {
             fromName: meta.name,
             fromBio: meta.bio,
             fromProfile: meta.profile,
+            fromIsAdmin: Boolean(meta.isAdmin),
           },
         });
         break;
@@ -554,7 +565,9 @@ export class BulbiLobbyDurableObject extends DurableObject<Env> {
         const seat: 'p1' | 'p2' = match.p1Id === meta.id ? 'p1' : 'p2';
         const actor: TurnOwner = seat === 'p1' ? 'player' : 'ai';
 
-        const { nextState, handled } = applyAuthoritativeMatchAction(match.state, actor, msg);
+        const { nextState, handled } = applyAuthoritativeMatchAction(match.state, actor, msg, {
+          actorIsAdmin: Boolean(meta.isAdmin),
+        });
         if (!handled) return;
 
         match.state = nextState;

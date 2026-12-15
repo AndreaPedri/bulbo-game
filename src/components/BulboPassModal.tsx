@@ -6,6 +6,7 @@ import {
   BULBO_PASS_MAX_LEVEL,
   BULBO_PASS_PRICE,
   BULBO_PASS_TIERS,
+  formatCoins,
   getBulboPassXpInCurrentLevel,
   type BulboPassTier,
   type PlayerCosmetics,
@@ -16,6 +17,7 @@ import { CoinIcon, ShopItemPreview } from './ProfileCosmetics';
 
 interface BulboPassModalProps {
   coins: number;
+  isAdmin?: boolean;
   bulboPass: BulboPassProgress;
   equipped: PlayerCosmetics;
   onUnlockPass: () => void;
@@ -45,6 +47,7 @@ const TierRewardIcon: React.FC<{ tier: BulboPassTier; equipped: PlayerCosmetics 
 
 export const BulboPassModal: React.FC<BulboPassModalProps> = ({
   coins,
+  isAdmin = false,
   bulboPass,
   equipped,
   onUnlockPass,
@@ -53,8 +56,8 @@ export const BulboPassModal: React.FC<BulboPassModalProps> = ({
   onClose,
 }) => {
   const progress = getBulboPassXpInCurrentLevel(bulboPass.xp);
-  const canAfford = coins >= BULBO_PASS_PRICE;
-  const missingCoins = Math.max(0, BULBO_PASS_PRICE - coins);
+  const canAfford = isAdmin || coins >= BULBO_PASS_PRICE;
+  const missingCoins = isAdmin ? 0 : Math.max(0, BULBO_PASS_PRICE - coins);
 
   const claimableCount = bulboPass.unlocked
     ? BULBO_PASS_TIERS.filter(
@@ -125,7 +128,7 @@ export const BulboPassModal: React.FC<BulboPassModalProps> = ({
             <div className="relative flex items-center gap-1.5 sm:gap-2 shrink-0">
               <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#20170d] border border-[#b8893f]/75 text-[#ffe08a] font-mono-num text-xs sm:text-sm font-bold">
                 <CoinIcon className="w-4 h-4" />
-                <span>{coins}</span>
+                <span>{formatCoins(coins, isAdmin)}</span>
               </div>
               <button
                 type="button"

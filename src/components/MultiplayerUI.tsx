@@ -8,7 +8,7 @@ import type {
   OnlinePlayer,
   SentChallenge,
 } from '../types/multiplayer';
-import { ProfileAvatar, TableCompanion } from './ProfileCosmetics';
+import { AdminBadgeIcon, ProfileAvatar, TableCompanion } from './ProfileCosmetics';
 
 interface MultiplayerModalProps {
   connected: boolean;
@@ -16,6 +16,7 @@ interface MultiplayerModalProps {
   playerName: string;
   bio: string;
   equipped: PlayerCosmetics;
+  isAdmin?: boolean;
   otherPlayers: OnlinePlayer[];
   sentChallenge: SentChallenge | null;
   notice: string | null;
@@ -34,6 +35,7 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({
   playerName,
   bio,
   equipped,
+  isAdmin = false,
   otherPlayers,
   sentChallenge,
   notice,
@@ -95,11 +97,14 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({
                   size="sm"
                 />
                 <div className="min-w-0">
-                  <div
-                    className="font-display font-bold text-sm sm:text-base truncate"
-                    style={{ color: getNameColorHex(equipped.nameColorId) }}
-                  >
-                    {playerName || 'Giardiniere'}
+                  <div className="flex items-center gap-1.5">
+                    <div
+                      className="font-display font-bold text-sm sm:text-base truncate"
+                      style={{ color: getNameColorHex(equipped.nameColorId) }}
+                    >
+                      {playerName || 'Giardiniere'}
+                    </div>
+                    {isAdmin && <AdminBadgeIcon className="w-3.5 h-3.5" />}
                   </div>
                   {bio && <p className="text-xs text-[#c3d6bc] truncate">{bio}</p>}
                 </div>
@@ -225,6 +230,7 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({
                               >
                                 {player.name}
                               </span>
+                              {player.isAdmin && <AdminBadgeIcon className="w-3.5 h-3.5" />}
                               <span className="text-[11px] text-[#9eb897] whitespace-nowrap shrink-0">
                                 ·{' '}
                                 {isChallengedByMe
@@ -335,15 +341,18 @@ export const ChallengeNotifications: React.FC<ChallengeNotificationsProps> = ({
                 </div>
               )}
               <div className="min-w-0">
-                <div
-                  className="font-display font-bold text-sm truncate"
-                  style={{
-                    color: getNameColorHex(
-                      ch.fromProfile?.nameColorId ?? DEFAULT_COSMETICS.nameColorId
-                    ),
-                  }}
-                >
-                  {ch.fromName} ti sfida!
+                <div className="flex items-center gap-1.5">
+                  <div
+                    className="font-display font-bold text-sm truncate"
+                    style={{
+                      color: getNameColorHex(
+                        ch.fromProfile?.nameColorId ?? DEFAULT_COSMETICS.nameColorId
+                      ),
+                    }}
+                  >
+                    {ch.fromName} ti sfida!
+                  </div>
+                  {ch.fromIsAdmin && <AdminBadgeIcon className="w-3.5 h-3.5" />}
                 </div>
                 <p className="text-xs text-[#c7d9c1] truncate">
                   {ch.fromBio || 'Vuoi giocare una partita?'}

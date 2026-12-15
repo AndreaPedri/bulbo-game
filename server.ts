@@ -31,6 +31,7 @@ interface ConnectedClient {
   name: string;
   bio: string;
   profile: PlayerCosmetics;
+  isAdmin: boolean;
   ws: WebSocket;
   matchId: string | null;
   alive: boolean;
@@ -86,6 +87,7 @@ async function startServer() {
       bio: c.bio,
       status: c.matchId ? 'busy' : 'available',
       profile: c.profile,
+      isAdmin: c.isAdmin,
     }));
     const payload: ServerWsMessage = { type: 'presence:list', players };
     const encoded = JSON.stringify(payload);
@@ -126,6 +128,7 @@ async function startServer() {
         opponentName: p2.name,
         opponentBio: p2.bio,
         opponentProfile: p2.profile,
+        opponentIsAdmin: p2.isAdmin,
         state: projectStateForSeat(match.state, 'p1', p1.name, p2.name),
       },
     });
@@ -137,6 +140,7 @@ async function startServer() {
         opponentName: p1.name,
         opponentBio: p1.bio,
         opponentProfile: p1.profile,
+        opponentIsAdmin: p1.isAdmin,
         state: projectStateForSeat(match.state, 'p2', p2.name, p1.name),
       },
     });
@@ -177,6 +181,7 @@ async function startServer() {
       name: defaultName,
       bio: '',
       profile: { ...DEFAULT_COSMETICS },
+      isAdmin: false,
       ws,
       matchId: null,
       alive: true,
@@ -221,6 +226,9 @@ async function startServer() {
           if (msg.profile) {
             client.profile = sanitizeCosmetics(msg.profile);
           }
+          if (typeof msg.isAdmin === 'boolean') {
+            client.isAdmin = msg.isAdmin;
+          }
           broadcastPresence();
           break;
         }
@@ -236,6 +244,9 @@ async function startServer() {
           client.profile = sanitizeCosmetics(msg.profile);
           if (typeof msg.bio === 'string') {
             client.bio = sanitizeBio(msg.bio);
+          }
+          if (typeof msg.isAdmin === 'boolean') {
+            client.isAdmin = msg.isAdmin;
           }
           broadcastPresence();
           break;
@@ -281,6 +292,7 @@ async function startServer() {
               fromName: client.name,
               fromBio: client.bio,
               fromProfile: client.profile,
+              fromIsAdmin: client.isAdmin,
             },
           });
           break;
@@ -435,7 +447,9 @@ async function startServer() {
           const seat: 'p1' | 'p2' = match.p1Id === client.id ? 'p1' : 'p2';
           const actor: TurnOwner = seat === 'p1' ? 'player' : 'ai';
 
-          const { nextState, handled } = applyAuthoritativeMatchAction(match.state, actor, msg);
+          const { nextState, handled } = applyAuthoritativeMatchAction(match.state, actor, msg, {
+            actorIsAdmin: client.isAdmin,
+          });
           if (!handled) return;
 
           match.state = nextState;

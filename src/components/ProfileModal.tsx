@@ -4,6 +4,7 @@ import { Check, User, X } from 'lucide-react';
 import {
   BIO_MAX_LENGTH,
   BIO_PRESETS,
+  formatCoins,
   getNameColorHex,
   getTableItemName,
   SHOP_AVATARS,
@@ -19,6 +20,7 @@ import {
 import { soundFX } from '../utils/sound';
 import { CardBack } from './GameCard';
 import {
+  AdminBadgeIcon,
   CoinIcon,
   ProfileAvatar,
   TableCompanion,
@@ -30,6 +32,7 @@ interface ProfileModalProps {
   playerName: string;
   bio: string;
   coins: number;
+  isAdmin?: boolean;
   gamesPlayed: number;
   wins: number;
   losses: number;
@@ -46,6 +49,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   playerName,
   bio,
   coins,
+  isAdmin = false,
   gamesPlayed,
   wins,
   losses,
@@ -88,13 +92,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     window.setTimeout(() => setSavedNotice(false), 1600);
   };
 
-  const ownedFrames = SHOP_FRAMES.filter((f) => isUnlocked('frame', f.id));
-  const ownedAvatars = SHOP_AVATARS.filter((a) => isUnlocked('avatar', a.id));
-  const ownedColors = SHOP_NAME_COLORS.filter((c) => isUnlocked('nameColor', c.id));
-  const ownedTableItems = SHOP_TABLE_ITEMS.filter((t) => isUnlocked('tableItem', t.id));
-  const ownedCardBacks = SHOP_CARD_BACKS.filter((b) => isUnlocked('cardBack', b.id));
-  const ownedTableThemes = SHOP_TABLE_THEMES.filter((t) => isUnlocked('tableTheme', t.id));
-  const ownedTitles = SHOP_TITLES.filter((t) => isUnlocked('title', t.id));
+  const ownedFrames = SHOP_FRAMES.filter((f) => (isAdmin || !f.adminOnly) && isUnlocked('frame', f.id));
+  const ownedAvatars = SHOP_AVATARS.filter((a) => (isAdmin || !a.adminOnly) && isUnlocked('avatar', a.id));
+  const ownedColors = SHOP_NAME_COLORS.filter((c) => (isAdmin || !c.adminOnly) && isUnlocked('nameColor', c.id));
+  const ownedTableItems = SHOP_TABLE_ITEMS.filter((t) => (isAdmin || !t.adminOnly) && isUnlocked('tableItem', t.id));
+  const ownedCardBacks = SHOP_CARD_BACKS.filter((b) => (isAdmin || !b.adminOnly) && isUnlocked('cardBack', b.id));
+  const ownedTableThemes = SHOP_TABLE_THEMES.filter((t) => (isAdmin || !t.adminOnly) && isUnlocked('tableTheme', t.id));
+  const ownedTitles = SHOP_TITLES.filter((t) => (isAdmin || !t.adminOnly) && isUnlocked('title', t.id));
 
   const displayName = draftName.trim() || playerName.trim() || 'Giardiniere';
 
@@ -145,6 +149,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     >
                       {displayName}
                     </div>
+                    {isAdmin && <AdminBadgeIcon showLabel />}
                     <TitleBadge titleId={equipped.titleId} compact />
                   </div>
                   <p className="text-xs text-[#d6e4cf] truncate">
@@ -153,7 +158,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <div className="flex items-center gap-2 text-[11px] text-[#9eb897] font-mono-num flex-wrap">
                     <span className="inline-flex items-center gap-1 text-[#ffe08a]">
                       <CoinIcon className="w-3 h-3" />
-                      {coins} Semi
+                      {formatCoins(coins, isAdmin)} Semi
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>{gamesPlayed} partite</span>

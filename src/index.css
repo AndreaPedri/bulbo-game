@@ -80,7 +80,7 @@
 @keyframes cardEnter {
   0% {
     opacity: 0;
-    transform: translateY(12px) scale(0.96);
+    transform: translateY(18px) scale(0.94);
   }
   100% {
     opacity: 1;
@@ -90,23 +90,30 @@
 
 @keyframes targetPulse {
   0%, 100% {
-    box-shadow: 0 0 0 2px rgba(217, 155, 38, 0.9), 0 0 18px rgba(217, 155, 38, 0.45);
+    box-shadow: 0 0 0 2px rgba(235, 177, 66, 0.92), 0 0 18px rgba(235, 177, 66, 0.45);
   }
   50% {
-    box-shadow: 0 0 0 4px rgba(101, 186, 124, 0.95), 0 0 24px rgba(101, 186, 124, 0.6);
+    box-shadow: 0 0 0 4px rgba(110, 224, 134, 0.95), 0 0 28px rgba(110, 224, 134, 0.65);
   }
 }
 
 .animate-soft-float {
-  animation: softFloat 4s ease-in-out infinite;
+  animation: softFloat 4.4s ease-in-out infinite;
 }
 
 .animate-card-enter {
-  animation: cardEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: cardEnter 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .target-highlight {
-  animation: targetPulse 1.5s ease-in-out infinite;
+  animation: targetPulse 1.4s ease-in-out infinite;
+}
+
+.clean-hud-surface {
+  background: linear-gradient(180deg, rgba(22, 34, 24, 0.92) 0%, rgba(14, 23, 16, 0.96) 100%);
+  border: 1px solid rgba(214, 178, 102, 0.28);
+  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 244, 210, 0.08);
+  backdrop-filter: blur(10px);
 }
 
 @keyframes holoBorderShift {
@@ -218,6 +225,83 @@
   mix-blend-mode: screen;
 }
 
+.galassia-card-frame {
+  background: linear-gradient(
+    135deg,
+    #240b47 0%,
+    #9f38ff 22%,
+    #ffd55a 44%,
+    #45147a 64%,
+    #ff62d6 82%,
+    #ffe68a 100%
+  );
+  background-size: 300% 300%;
+  animation: mythicBorderShift 3.2s ease-in-out infinite;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 248, 224, 0.85),
+    inset 0 -1px 0 rgba(48, 12, 82, 0.85),
+    0 14px 36px -6px rgba(18, 6, 36, 0.9),
+    0 0 30px rgba(176, 82, 255, 0.55),
+    0 0 16px rgba(255, 214, 92, 0.38);
+}
+
+.galassia-foil-sheen {
+  background: linear-gradient(
+    122deg,
+    transparent 14%,
+    rgba(218, 134, 255, 0.32) 30%,
+    rgba(255, 224, 118, 0.38) 46%,
+    rgba(128, 226, 255, 0.3) 62%,
+    transparent 84%
+  );
+  background-size: 260% 260%;
+  animation: mythicSheenSweep 2.8s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+
+.useless-card-frame {
+  background: linear-gradient(155deg, #5c574f 0%, #3d3933 55%, #2b2824 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 8px 18px -6px rgba(8, 10, 8, 0.65);
+}
+
+.token-card-frame {
+  background: linear-gradient(
+    132deg,
+    #fff7bd 0%,
+    #ffbd2e 20%,
+    #2be8ff 42%,
+    #ffe36e 62%,
+    #14b8a6 82%,
+    #ffd747 100%
+  );
+  background-size: 280% 280%;
+  animation: mythicBorderShift 3.2s ease-in-out infinite;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 253, 228, 0.95),
+    inset 0 -1px 0 rgba(88, 52, 4, 0.85),
+    0 16px 38px -6px rgba(4, 16, 20, 0.9),
+    0 0 30px rgba(43, 232, 255, 0.46),
+    0 0 18px rgba(255, 215, 71, 0.55);
+}
+
+.token-foil-sheen {
+  background: linear-gradient(
+    120deg,
+    transparent 12%,
+    rgba(255, 245, 168, 0.34) 28%,
+    rgba(64, 242, 255, 0.36) 44%,
+    rgba(255, 208, 66, 0.42) 58%,
+    rgba(255, 255, 255, 0.28) 70%,
+    transparent 86%
+  );
+  background-size: 260% 260%;
+  animation: mythicSheenSweep 2.9s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-soft-float,
   .animate-card-enter,
@@ -225,7 +309,11 @@
   .holo-card-frame,
   .holo-foil-sheen,
   .mythic-card-frame,
-  .mythic-foil-sheen {
+  .mythic-foil-sheen,
+  .galassia-card-frame,
+  .galassia-foil-sheen,
+  .token-card-frame,
+  .token-foil-sheen {
     animation: none !important;
     transition: none !important;
   }

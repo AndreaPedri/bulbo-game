@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Check, Clock, ShoppingBag, Sparkles, X } from 'lucide-react';
 import {
   BASE_CATALOG_ITEMS,
+  formatCoins,
   formatCountdown,
   getDailyShopOffers,
   getMsUntilNextDay,
@@ -19,10 +20,17 @@ import {
 import type { CrateSpinResult } from '../hooks/usePlayerProfile';
 import { soundFX } from '../utils/sound';
 import { FortuneWheelModal } from './FortuneWheelModal';
-import { CoinIcon, ProfileAvatar, ShopItemPreview, TableCompanion } from './ProfileCosmetics';
+import {
+  AdminBadgeIcon,
+  CoinIcon,
+  ProfileAvatar,
+  ShopItemPreview,
+  TableCompanion,
+} from './ProfileCosmetics';
 
 interface ShopModalProps {
   coins: number;
+  isAdmin?: boolean;
   playerName: string;
   bio?: string;
   equipped: PlayerCosmetics;
@@ -290,6 +298,7 @@ const LuckyCrateIllustration: React.FC<{ crateId: CrateId }> = ({ crateId }) => 
 
 export const ShopModal: React.FC<ShopModalProps> = ({
   coins,
+  isAdmin = false,
   playerName,
   bio,
   equipped,
@@ -327,7 +336,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
       return;
     }
     const effectivePrice = typeof customPrice === 'number' ? customPrice : item.price;
-    if (coins < effectivePrice) {
+    if (!isAdmin && coins < effectivePrice) {
       soundFX.play('error');
       return;
     }
@@ -366,7 +375,9 @@ export const ShopModal: React.FC<ShopModalProps> = ({
             <div className="flex items-center gap-2 shrink-0">
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-lg bg-[#2a1d11] text-[#ffe08a] border border-[#b8893f]/60">
                 <CoinIcon className="w-4 h-4" />
-                <span className="font-mono-num text-sm font-bold">{coins}</span>
+                <span className="font-mono-num text-sm font-bold">
+                  {formatCoins(coins, isAdmin)}
+                </span>
               </div>
               <button
                 type="button"
@@ -395,6 +406,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                   >
                     {displayName}
                   </span>
+                  {isAdmin && <AdminBadgeIcon className="w-3.5 h-3.5" />}
                   <span className="text-[10.5px] px-1.5 py-0.5 rounded bg-[#2c2112] border border-[#b8893f]/50 text-[#f5d88f] font-semibold">
                     {getTitleLabel(equipped.titleId)}
                   </span>
@@ -477,7 +489,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                   {items.map((item) => {
                     const unlocked = isUnlocked(item.category, item.id);
                     const equippedNow = isEquipped(item.category, item.id);
-                    const canAfford = coins >= item.price;
+                    const canAfford = isAdmin || coins >= item.price;
                     const key = getShopItemKey(item.category, item.id);
                     const boughtPop = justBoughtKey === key;
 
@@ -566,7 +578,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                 {dailyData.offers.map(({ item, discountedPrice, discountPercent, isDailyExclusive }) => {
                   const unlocked = isUnlocked(item.category, item.id);
                   const equippedNow = isEquipped(item.category, item.id);
-                  const canAfford = coins >= discountedPrice;
+                  const canAfford = isAdmin || coins >= discountedPrice;
 
                   return (
                     <motion.div
@@ -649,7 +661,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
             <div className="overflow-y-auto botanical-scroll flex-1 p-5 sm:p-7 bg-[radial-gradient(circle_at_50%_30%,#213526_0%,#131f16_100%)] text-[#f6efe0] flex items-center justify-center">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full">
                 {MYSTERY_CRATES.map((crate) => {
-                  const canAfford = coins >= crate.price;
+                  const canAfford = isAdmin || coins >= crate.price;
 
                   return (
                     <motion.button
@@ -695,6 +707,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
         <FortuneWheelModal
           crate={activeCrateWheel}
           coins={coins}
+          isAdmin={isAdmin}
           equipped={equipped}
           onPurchaseSpin={() => onPurchaseCrateSpin(activeCrateWheel.id)}
           onEquipPrize={(cat, id) => onEquip(cat, id)}

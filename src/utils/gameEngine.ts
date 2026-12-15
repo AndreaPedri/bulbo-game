@@ -7,6 +7,7 @@ import {
   SEME_ETERNO_DRAW_PROBABILITY,
   TARGET_SYNERGY_POINTS,
   TEOREMA_DASTI_DRAW_PROBABILITY,
+  TOKEN_DASTI_DRAW_PROBABILITY,
 } from '../data/cards.ts';
 import type {
   CardInstance,
@@ -46,6 +47,8 @@ export function createInitialGameState(): GameState {
       cartongessi: [],
       edifici: [],
       plugs: [],
+      pedane: [],
+      gallerie: [],
       bonusPoints: 0,
       marioDastiActive: false,
     },
@@ -59,6 +62,8 @@ export function createInitialGameState(): GameState {
       cartongessi: [],
       edifici: [],
       plugs: [],
+      pedane: [],
+      gallerie: [],
       bonusPoints: 0,
       marioDastiActive: false,
     },
@@ -111,11 +116,15 @@ export function calculateScore(
   const dastiCount = player.characters.filter((c) => c.cardId === 'dasti').length;
   const dastiBonusPts = lilyCount * 2 * dastiCount;
   const charactersPts = player.characters.length; // Mario, Dasti, Cadei = +1 PT ciascuno
+  const pedanaLilyBonus = player.pedane.length > 0 ? lilyCount : 0;
   const objectsPts =
     player.placche.length * 2 +
     player.cartongessi.length * 2 +
     player.edifici.length * 3 +
-    player.plugs.length * 2;
+    player.plugs.length * 2 +
+    player.pedane.length * 2 +
+    pedanaLilyBonus +
+    player.gallerie.length * 3;
   const instantBonusPts = player.bonusPoints;
 
   return {
@@ -133,7 +142,6 @@ export function isPlantProtectedFromEnemy(plant: PlantStack, owner: PlayerState)
   return (
     owner.placche.length > 0 ||
     Boolean(plant.rootCard) ||
-    Boolean(plant.membraneCard) ||
     Boolean(plant.siliconeCard) ||
     Boolean(plant.crustCard)
   );
@@ -143,7 +151,6 @@ export function isCycleProtectedFromEnemy(plant: PlantStack, owner: PlayerState)
   return (
     owner.placche.length > 0 ||
     Boolean(plant.rootCard) ||
-    Boolean(plant.membraneCard) ||
     Boolean(plant.siliconeCard) ||
     Boolean(plant.crustCard)
   );
@@ -247,9 +254,14 @@ export function drawCardsForActor(
     const popped = deck.shift()!;
     const roll = Math.random();
     const card: CardInstance =
-      roll < SEME_ETERNO_DRAW_PROBABILITY
+      roll < TOKEN_DASTI_DRAW_PROBABILITY
+        ? { uid: nextId('token_dasti'), cardId: 'token_dasti' }
+        : roll < TOKEN_DASTI_DRAW_PROBABILITY + SEME_ETERNO_DRAW_PROBABILITY
         ? { uid: nextId('seme_eterno'), cardId: 'seme_eterno' }
-        : roll < SEME_ETERNO_DRAW_PROBABILITY + TEOREMA_DASTI_DRAW_PROBABILITY
+        : roll <
+          TOKEN_DASTI_DRAW_PROBABILITY +
+            SEME_ETERNO_DRAW_PROBABILITY +
+            TEOREMA_DASTI_DRAW_PROBABILITY
         ? { uid: nextId('teorema_dasti'), cardId: 'teorema_dasti' }
         : popped;
     target.hand.push(card);
@@ -303,17 +315,17 @@ export function evaluateCardPlayability(
     }
 
     case 'germoglio': {
-      const valid = self.plants.some((p) => !p.sproutCard && !p.membraneCard);
+      const valid = self.plants.some((p) => !p.sproutCard);
       return valid
         ? { playable: true }
-        : { playable: false, reason: 'Serve un Bulbo libero senza Membrana' };
+        : { playable: false, reason: 'Serve un Bulbo libero senza Germoglio' };
     }
 
     case 'giglio': {
-      const valid = self.plants.some((p) => p.sproutCard && !p.lilyCard && !p.membraneCard);
+      const valid = self.plants.some((p) => p.sproutCard && !p.lilyCard);
       return valid
         ? { playable: true }
-        : { playable: false, reason: 'Serve un Germoglio libero senza Membrana' };
+        : { playable: false, reason: 'Serve un Germoglio da far fiorire' };
     }
 
     case 'schiuma': {
@@ -321,16 +333,6 @@ export function evaluateCardPlayability(
         return { playable: false, reason: 'Vietata dal Piano Dastyano attivo' };
       }
       return { playable: true };
-    }
-
-    case 'membrana': {
-      const enemyProtectedByEdificio = enemy.edifici.length > 0;
-      const anyValid =
-        self.plants.some((p) => !p.membraneCard && !p.siliconeCard) ||
-        (!enemyProtectedByEdificio && enemy.plants.some((p) => !p.membraneCard && !p.siliconeCard));
-      return anyValid
-        ? { playable: true }
-        : { playable: false, reason: 'Nessuna pianta bersagliabile con La Membrana' };
     }
 
     case 'piano_dastyano':
@@ -380,6 +382,8 @@ export function evaluateCardPlayability(
         targets.canBreakEdificio ||
         targets.canBreakPlacca ||
         targets.canBreakPlug ||
+        targets.canBreakPedana ||
+        targets.canBreakGalleria ||
         targets.validEnemyPlantIds.length > 0;
       return hasAny
         ? { playable: true }
@@ -392,6 +396,16 @@ export function evaluateCardPlayability(
         ? { playable: true }
         : { playable: false, reason: 'Richiede almeno 1 Giglio fiorito in campo' };
     }
+
+    case 'bulbo_inutile':
+      return { playable: false, reason: 'Bulbo Inutile: non fa nulla!' };
+
+    case 'galassia_bulbonica':
+    case 'pedana_dasti':
+    case 'marmitta_dasti':
+    case 'galleria_dasti':
+    case 'token_dasti':
+      return { playable: true };
   }
 }
 
@@ -531,7 +545,6 @@ export function discardCardFromHand(
 
 export function getSchiumaTargets(state: GameState, actor: TurnOwner) {
   const enemy = actor === 'player' ? state.ai : state.player;
-  const self = actor === 'player' ? state.player : state.ai;
 
   const enemyHasEdificio = enemy.edifici.length > 0;
   const validSproutPlantIds = enemyHasEdificio
@@ -545,15 +558,7 @@ export function getSchiumaTargets(state: GameState, actor: TurnOwner) {
         )
         .map((p) => p.id);
 
-  // La Schiuma può rimuovere una Membrana dal campo avversario (se non protetto da Edificio) o dal proprio
-  const validMembranePlantIds = [
-    ...(enemyHasEdificio
-      ? []
-      : enemy.plants.filter((p) => Boolean(p.membraneCard) && !p.siliconeCard).map((p) => p.id)),
-    ...self.plants.filter((p) => Boolean(p.membraneCard)).map((p) => p.id),
-  ];
-
-  return { validSproutPlantIds, validMembranePlantIds };
+  return { validSproutPlantIds };
 }
 
 export function getCadeiTargets(state: GameState, actor: TurnOwner) {
@@ -561,7 +566,7 @@ export function getCadeiTargets(state: GameState, actor: TurnOwner) {
   const enemy = actor === 'player' ? state.ai : state.player;
 
   const validOwnPlantIds = self.plants
-    .filter((p) => !p.sproutCard && !p.membraneCard)
+    .filter((p) => !p.sproutCard)
     .map((p) => p.id);
 
   const validEnemyPlantIds =
@@ -610,14 +615,16 @@ export function getTrapanoTargets(state: GameState, actor: TurnOwner) {
   const canBreakEdificio = enemy.edifici.length > 0;
   const canBreakPlacca = enemy.placche.length > 0;
   const canBreakPlug = enemy.plugs.length > 0;
+  const canBreakPedana = enemy.pedane.length > 0;
+  const canBreakGalleria = enemy.gallerie.length > 0;
+  const rootsProtectedByGalleria = enemy.gallerie.length > 0;
 
   const validEnemyPlantIds = enemy.plants
     .filter(
       (p) =>
         !p.siliconeCard &&
-        (Boolean(p.membraneCard) ||
-          Boolean(p.crustCard) ||
-          Boolean(p.rootCard) ||
+        (Boolean(p.crustCard) ||
+          (Boolean(p.rootCard) && !rootsProtectedByGalleria) ||
           (Boolean(p.sproutCard) && !p.lilyCard))
     )
     .map((p) => p.id);
@@ -627,6 +634,8 @@ export function getTrapanoTargets(state: GameState, actor: TurnOwner) {
     canBreakEdificio,
     canBreakPlacca,
     canBreakPlug,
+    canBreakPedana,
+    canBreakGalleria,
     validEnemyPlantIds,
   };
 }
@@ -668,7 +677,7 @@ export function initiateCardPlayForActor(
 
     case 'germoglio': {
       const validPlantIds = self.plants
-        .filter((p) => !p.sproutCard && !p.membraneCard)
+        .filter((p) => !p.sproutCard)
         .map((p) => p.id);
       return {
         ...state,
@@ -679,27 +688,12 @@ export function initiateCardPlayForActor(
 
     case 'giglio': {
       const validPlantIds = self.plants
-        .filter((p) => p.sproutCard && !p.lilyCard && !p.membraneCard)
+        .filter((p) => p.sproutCard && !p.lilyCard)
         .map((p) => p.id);
       return {
         ...state,
         pendingTargeting: { type: 'PLACE_LILY', handCardUid: cardUid, validPlantIds },
         lastEventBanner: 'Seleziona un tuo Germoglio pronto per far fiorire Il Giglio!',
-      };
-    }
-
-    case 'membrana': {
-      const enemyProtectedByEdificio = enemy.edifici.length > 0;
-      const validPlantIds = [
-        ...self.plants.filter((p) => !p.membraneCard && !p.siliconeCard).map((p) => p.id),
-        ...(enemyProtectedByEdificio
-          ? []
-          : enemy.plants.filter((p) => !p.membraneCard && !p.siliconeCard).map((p) => p.id)),
-      ];
-      return {
-        ...state,
-        pendingTargeting: { type: 'PLACE_MEMBRANA', handCardUid: cardUid, validPlantIds },
-        lastEventBanner: 'Seleziona una pianta in campo da avvolgere con La Membrana.',
       };
     }
 
@@ -736,6 +730,21 @@ export function initiateCardPlayForActor(
     case 'seme_eterno':
       return resolvePlaySemeEterno(state, actor, cardUid);
 
+    case 'galassia_bulbonica':
+      return resolvePlayGalassiaBulbonica(state, actor, cardUid);
+
+    case 'token_dasti':
+      return resolvePlayTokenDasti(state, actor, cardUid);
+
+    case 'pedana_dasti':
+      return resolvePlayPedanaDasti(state, actor, cardUid);
+
+    case 'marmitta_dasti':
+      return resolvePlayMarmittaDasti(state, actor, cardUid);
+
+    case 'galleria_dasti':
+      return resolvePlayGalleriaDasti(state, actor, cardUid);
+
     case 'plug':
       return resolvePlayPlug(state, actor, cardUid);
 
@@ -762,8 +771,8 @@ export function initiateCardPlayForActor(
     }
 
     case 'schiuma': {
-      const { validSproutPlantIds, validMembranePlantIds } = getSchiumaTargets(state, actor);
-      const canTargetField = validSproutPlantIds.length > 0 || validMembranePlantIds.length > 0;
+      const { validSproutPlantIds } = getSchiumaTargets(state, actor);
+      const canTargetField = validSproutPlantIds.length > 0;
       return {
         ...state,
         pendingChoice: {
@@ -778,7 +787,7 @@ export function initiateCardPlayForActor(
       return resolvePlayPianoDastyano(state, actor, cardUid);
 
     case 'mario': {
-      const canPlaceSprout = self.plants.some((p) => !p.sproutCard && !p.membraneCard);
+      const canPlaceSprout = self.plants.some((p) => !p.sproutCard);
       const eligible = state.discardPile.filter(
         (c) => c.cardId === 'bulbo' || (c.cardId === 'germoglio' && canPlaceSprout)
       );
@@ -847,6 +856,10 @@ export function initiateCardPlayForActor(
         },
       };
     }
+
+    case 'bulbo_inutile':
+    default:
+      return state;
   }
 }
 
@@ -873,10 +886,6 @@ export function applyTargetPlantForActor(
       if (!pt.validPlantIds.includes(plantId)) return state;
       return resolvePlayLily(state, actor, pt.handCardUid, plantId);
 
-    case 'PLACE_MEMBRANA':
-      if (!pt.validPlantIds.includes(plantId)) return state;
-      return resolvePlayMembrana(state, actor, pt.handCardUid, plantId);
-
     case 'PLACE_SILICONE':
       if (!pt.validPlantIds.includes(plantId)) return state;
       return resolvePlaySilicone(state, actor, pt.handCardUid, plantId);
@@ -894,7 +903,7 @@ export function applyTargetPlantForActor(
       return resolveTrapanoPlant(state, actor, pt.handCardUid, plantId);
 
     case 'SCHIUMA_TARGET':
-      if (!pt.validSproutPlantIds.includes(plantId) && !pt.validMembranePlantIds.includes(plantId)) {
+      if (!pt.validSproutPlantIds.includes(plantId)) {
         return state;
       }
       return resolveSchiumaTarget(state, actor, pt.handCardUid, plantId);
@@ -902,7 +911,7 @@ export function applyTargetPlantForActor(
     case 'CADEI_STEAL_SPROUT': {
       if (!pt.validEnemyPlantIds.includes(plantId)) return state;
       const validOwnPlantIds = self.plants
-        .filter((p) => !p.sproutCard && !p.membraneCard)
+        .filter((p) => !p.sproutCard)
         .map((p) => p.id);
       if (validOwnPlantIds.length === 1) {
         return resolvePlayCadeiSteal(state, actor, pt.handCardUid, plantId, validOwnPlantIds[0]);
@@ -953,6 +962,8 @@ export function applyTargetStructureForActor(
   if (structureKind === 'edificio' && !pt.canBreakEdificio) return state;
   if (structureKind === 'placca' && !pt.canBreakPlacca) return state;
   if (structureKind === 'plug' && !pt.canBreakPlug) return state;
+  if (structureKind === 'pedana' && !pt.canBreakPedana) return state;
+  if (structureKind === 'galleria' && !pt.canBreakGalleria) return state;
   return resolveTrapanoStructure(state, actor, pt.handCardUid, structureKind);
 }
 
@@ -1080,56 +1091,6 @@ export function resolvePlayLily(
   return consumeActionAndAdvance(withLogs);
 }
 
-export function resolvePlayMembrana(
-  state: GameState,
-  actor: TurnOwner,
-  cardUid: string,
-  plantId: string
-): GameState {
-  const actorState = actor === 'player' ? state.player : state.ai;
-  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
-  if (!removedCard) return state;
-
-  let nextPlayer = actor === 'player' ? updatedPlayer : state.player;
-  let nextAi = actor === 'ai' ? updatedPlayer : state.ai;
-  let onEnemy = false;
-
-  if (nextPlayer.plants.some((p) => p.id === plantId)) {
-    nextPlayer = {
-      ...nextPlayer,
-      plants: nextPlayer.plants.map((p) =>
-        p.id === plantId ? { ...p, membraneCard: removedCard } : p
-      ),
-    };
-    onEnemy = actor === 'ai';
-  } else {
-    nextAi = {
-      ...nextAi,
-      plants: nextAi.plants.map((p) =>
-        p.id === plantId ? { ...p, membraneCard: removedCard } : p
-      ),
-    };
-    onEnemy = actor === 'player';
-  }
-
-  const msg =
-    actor === 'player'
-      ? onEnemy
-        ? 'Hai applicato La Membrana su una pianta avversaria: la sua crescita è bloccata!'
-        : 'Hai protetto una tua pianta con La Membrana.'
-      : onEnemy
-      ? 'L’avversario applica La Membrana su una tua pianta per bloccarne la crescita!'
-      : 'L’avversario protegge una propria pianta con La Membrana.';
-
-  return consumeActionAndAdvance({
-    ...state,
-    player: nextPlayer,
-    ai: nextAi,
-    lastEventBanner: msg,
-    logs: addLog(state.logs, state.turnNumber, actor, msg),
-  });
-}
-
 export function resolveSchiumaDraw(
   state: GameState,
   actor: TurnOwner,
@@ -1178,28 +1139,9 @@ export function resolveSchiumaTarget(
   let effectDesc = '';
 
   const enemy = actor === 'player' ? nextAi : nextPlayer;
-  const self = actor === 'player' ? nextPlayer : nextAi;
-
   const targetOnEnemy = enemy.plants.find((p) => p.id === plantId);
-  const targetOnSelf = self.plants.find((p) => p.id === plantId);
 
-  if (targetOnEnemy?.membraneCard) {
-    discard = [targetOnEnemy.membraneCard, ...discard];
-    const updatedEnemyPlants = enemy.plants.map((p) =>
-      p.id === plantId ? { ...p, membraneCard: undefined } : p
-    );
-    if (actor === 'player') nextAi = { ...nextAi, plants: updatedEnemyPlants };
-    else nextPlayer = { ...nextPlayer, plants: updatedEnemyPlants };
-    effectDesc = 'dissolve una Membrana dal campo avversario';
-  } else if (targetOnSelf?.membraneCard) {
-    discard = [targetOnSelf.membraneCard, ...discard];
-    const updatedSelfPlants = self.plants.map((p) =>
-      p.id === plantId ? { ...p, membraneCard: undefined } : p
-    );
-    if (actor === 'player') nextPlayer = { ...nextPlayer, plants: updatedSelfPlants };
-    else nextAi = { ...nextAi, plants: updatedSelfPlants };
-    effectDesc = 'dissolve la Membrana dalla propria pianta';
-  } else if (targetOnEnemy?.sproutCard && !targetOnEnemy.lilyCard) {
+  if (targetOnEnemy?.sproutCard && !targetOnEnemy.lilyCard) {
     discard = [targetOnEnemy.sproutCard, ...discard];
     const updatedEnemyPlants = enemy.plants.map((p) =>
       p.id === plantId ? { ...p, sproutCard: undefined } : p
@@ -1709,8 +1651,8 @@ export function resolvePlayEdificio(
 
   const msg =
     actor === 'player'
-      ? 'Costruisci L’Edificio (+3 PT e riparo da Schiuma e Membrana)!'
-      : 'L’avversario costruisce L’Edificio (+3 PT e riparo da Schiuma e Membrana)!';
+      ? 'Costruisci L’Edificio (+3 PT e riparo da La Schiuma)!'
+      : 'L’avversario costruisce L’Edificio (+3 PT e riparo da La Schiuma)!';
 
   return consumeActionAndAdvance({
     ...state,
@@ -1774,15 +1716,10 @@ export function resolvePlaySilicone(
   const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
   if (!removedCard) return state;
 
-  let discard = [...state.discardPile];
   const plants = updatedPlayer.plants.map((p) => {
     if (p.id !== plantId) return p;
-    if (p.membraneCard) {
-      discard = [p.membraneCard, ...discard];
-    }
     return {
       ...p,
-      membraneCard: undefined,
       siliconeCard: removedCard,
     };
   });
@@ -1797,7 +1734,6 @@ export function resolvePlaySilicone(
     ...state,
     player: actor === 'player' ? nextActor : state.player,
     ai: actor === 'ai' ? nextActor : state.ai,
-    discardPile: discard,
     lastEventBanner: msg,
     logs: addLog(state.logs, state.turnNumber, actor, msg),
   });
@@ -1834,6 +1770,14 @@ export function resolveTrapanoStructure(
     brokenCard = enemyState.plugs[0];
     nextEnemy = { ...enemyState, plugs: enemyState.plugs.slice(1) };
     label = 'Il Plug';
+  } else if (structureKind === 'pedana' && enemyState.pedane.length > 0) {
+    brokenCard = enemyState.pedane[0];
+    nextEnemy = { ...enemyState, pedane: enemyState.pedane.slice(1) };
+    label = 'La Pedana del Dasti';
+  } else if (structureKind === 'galleria' && enemyState.gallerie.length > 0) {
+    brokenCard = enemyState.gallerie[0];
+    nextEnemy = { ...enemyState, gallerie: enemyState.gallerie.slice(1) };
+    label = 'La Galleria del Dasti';
   }
 
   if (!brokenCard) return state;
@@ -1872,15 +1816,11 @@ export function resolveTrapanoPlant(
   let updatedPlant: PlantStack = target;
   let label = '';
 
-  if (target.membraneCard) {
-    brokenCard = target.membraneCard;
-    updatedPlant = { ...target, membraneCard: undefined };
-    label = 'una Membrana';
-  } else if (target.crustCard) {
+  if (target.crustCard) {
     brokenCard = target.crustCard;
     updatedPlant = { ...target, crustCard: undefined };
     label = 'una Crosta';
-  } else if (target.rootCard) {
+  } else if (target.rootCard && enemyState.gallerie.length === 0) {
     brokenCard = target.rootCard;
     updatedPlant = { ...target, rootCard: undefined };
     label = 'una Radice';
@@ -1991,6 +1931,257 @@ export function resolvePlaySemeEterno(
 
   if (deckRanOut || withLogs.status === 'GAME_OVER') return checkVictoryCondition(withLogs);
   return consumeActionAndAdvance(withLogs);
+}
+
+export function resolvePlayPedanaDasti(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const nextActor: PlayerState = {
+    ...updatedPlayer,
+    pedane: [...updatedPlayer.pedane, removedCard],
+  };
+
+  const msg =
+    actor === 'player'
+      ? 'Piazzi La Pedana del Dasti (+2 PT e +1 PT extra per ogni tuo Giglio)!'
+      : 'L’avversario piazza La Pedana del Dasti davanti al proprio giardino!';
+
+  return consumeActionAndAdvance({
+    ...state,
+    player: actor === 'player' ? nextActor : state.player,
+    ai: actor === 'ai' ? nextActor : state.ai,
+    lastEventBanner: msg,
+    logs: addLog(state.logs, state.turnNumber, actor, msg),
+  });
+}
+
+export function resolvePlayMarmittaDasti(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const nextActor: PlayerState = {
+    ...updatedPlayer,
+    bonusPoints: updatedPlayer.bonusPoints + 1,
+  };
+
+  const preDraw: GameState = {
+    ...state,
+    player: actor === 'player' ? nextActor : state.player,
+    ai: actor === 'ai' ? nextActor : state.ai,
+    discardPile: [removedCard, ...state.discardPile],
+    actionsRemaining: Math.min(4, state.actionsRemaining + 1),
+  };
+
+  const { nextState: drawnState, deckRanOut } = drawCardsForActor(preDraw, actor, 1);
+  const msg =
+    actor === 'player'
+      ? 'La Marmitta del Dasti ruggisce! +1 PT bonus, peschi 1 carta e ottieni +1 Azione extra!'
+      : 'L’avversario attiva La Marmitta del Dasti (+1 PT, pesca 1 carta, +1 Azione)!';
+
+  const withLogs: GameState = {
+    ...drawnState,
+    lastEventBanner: msg,
+    logs: addLog(drawnState.logs, drawnState.turnNumber, actor, msg),
+  };
+
+  if (deckRanOut || withLogs.status === 'GAME_OVER') return checkVictoryCondition(withLogs);
+  return consumeActionAndAdvance(withLogs);
+}
+
+export function resolvePlayGalleriaDasti(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const bulbIdx = state.discardPile.findIndex((c) => c.cardId === 'bulbo');
+  let nextDiscard = state.discardPile;
+  let nextPlants = updatedPlayer.plants;
+  let recoveredBulb = false;
+
+  if (bulbIdx !== -1) {
+    const recoveredCard = state.discardPile[bulbIdx];
+    nextDiscard = [
+      ...state.discardPile.slice(0, bulbIdx),
+      ...state.discardPile.slice(bulbIdx + 1),
+    ];
+    nextPlants = [
+      ...updatedPlayer.plants,
+      {
+        id: nextId('plant'),
+        bulbCard: recoveredCard,
+      },
+    ];
+    recoveredBulb = true;
+  }
+
+  const nextActor: PlayerState = {
+    ...updatedPlayer,
+    plants: nextPlants,
+    gallerie: [...updatedPlayer.gallerie, removedCard],
+  };
+
+  const msg = recoveredBulb
+    ? actor === 'player'
+      ? 'Scavi La Galleria del Dasti (+3 PT, Radici al sicuro) e recuperi 1 Bulbo dagli scarti!'
+      : 'L’avversario attiva La Galleria del Dasti (+3 PT) e recupera 1 Bulbo dagli scarti!'
+    : actor === 'player'
+    ? 'Scavi La Galleria del Dasti (+3 PT e Radici al sicuro da Il Trapano)!'
+    : 'L’avversario attiva La Galleria del Dasti (+3 PT e Radici protette)!';
+
+  return consumeActionAndAdvance({
+    ...state,
+    player: actor === 'player' ? nextActor : state.player,
+    ai: actor === 'ai' ? nextActor : state.ai,
+    discardPile: nextDiscard,
+    lastEventBanner: msg,
+    logs: addLog(state.logs, state.turnNumber, actor, msg),
+  });
+}
+
+export function resolvePlayTokenDasti(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const tokenPlant: PlantStack = {
+    id: nextId('plant'),
+    bulbCard: { uid: nextId('token_bulbo'), cardId: 'bulbo' },
+    rootCard: { uid: nextId('token_radice'), cardId: 'radice' },
+    sproutCard: { uid: nextId('token_germoglio'), cardId: 'germoglio' },
+    lilyCard: { uid: nextId('token_giglio'), cardId: 'giglio' },
+    siliconeCard: { uid: nextId('token_silicone'), cardId: 'silicone' },
+  };
+
+  const nextActor: PlayerState = {
+    ...updatedPlayer,
+    plants: [...updatedPlayer.plants, tokenPlant],
+    bonusPoints: updatedPlayer.bonusPoints + 6,
+  };
+
+  const preDraw: GameState = {
+    ...state,
+    player: actor === 'player' ? nextActor : state.player,
+    ai: actor === 'ai' ? nextActor : state.ai,
+    discardPile: [removedCard, ...state.discardPile],
+    actionsRemaining: Math.min(4, state.actionsRemaining + 1),
+  };
+
+  const { nextState: drawnState, deckRanOut } = drawCardsForActor(preDraw, actor, 2);
+  const msg =
+    actor === 'player'
+      ? 'IL TOKEN DEL DASTI! +6 PT bonus, Giglio Sigillato (+8 PT), +1 Azione e peschi 2 carte!'
+      : 'L’avversario attiva IL TOKEN DEL DASTI! +6 PT, Giglio Sigillato (+8 PT), +1 Azione e pesca 2 carte!';
+
+  const withLogs: GameState = {
+    ...drawnState,
+    lastEventBanner: msg,
+    logs: addLog(drawnState.logs, drawnState.turnNumber, actor, msg),
+  };
+
+  if (deckRanOut || withLogs.status === 'GAME_OVER') return checkVictoryCondition(withLogs);
+  return consumeActionAndAdvance(withLogs);
+}
+
+export function resolvePlayGalassiaBulbonica(
+  state: GameState,
+  actor: TurnOwner,
+  cardUid: string
+): GameState {
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const { updatedPlayer, removedCard } = removeCardFromHand(actorState, cardUid);
+  if (!removedCard) return state;
+
+  const winLabel = `${updatedPlayer.name} ha evocato La Galassia Bulbonica!`;
+  const msg =
+    actor === 'player'
+      ? 'La Galassia Bulbonica avvolge l’intera serra: vittoria istantanea!'
+      : `${updatedPlayer.name} evoca La Galassia Bulbonica: vittoria istantanea!`;
+
+  return {
+    ...state,
+    status: 'GAME_OVER',
+    winner: actor,
+    winReason: winLabel,
+    player: actor === 'player' ? updatedPlayer : state.player,
+    ai: actor === 'ai' ? updatedPlayer : state.ai,
+    discardPile: [removedCard, ...state.discardPile],
+    pendingTargeting: null,
+    pendingChoice: null,
+    lastEventBanner: msg,
+    logs: addLog(state.logs, state.turnNumber, actor, msg),
+    galassiaWinEvent: {
+      id: nextId('galassia_win'),
+      winner: actor,
+    },
+  };
+}
+
+export function triggerAdminTroll(state: GameState, actor: TurnOwner): GameState {
+  if (state.status !== 'PLAYING') return state;
+
+  const actorState = actor === 'player' ? state.player : state.ai;
+  const enemyState = actor === 'player' ? state.ai : state.player;
+
+  const uselessHand: CardInstance[] = enemyState.hand.map(() => ({
+    uid: nextId('bulbo_inutile'),
+    cardId: 'bulbo_inutile',
+  }));
+
+  const galassiaCard: CardInstance = {
+    uid: nextId('galassia_bulbonica'),
+    cardId: 'galassia_bulbonica',
+  };
+
+  const nextActor: PlayerState = {
+    ...actorState,
+    hand: [...actorState.hand, galassiaCard],
+  };
+
+  const nextEnemy: PlayerState = {
+    ...enemyState,
+    hand: uselessHand,
+  };
+
+  const shouldGrantAction =
+    state.currentTurn === actor &&
+    (state.phase === 'DISCARD' || (state.phase === 'ACTION' && state.actionsRemaining <= 0));
+
+  const msg = `${actorState.name} attiva Archive: mario si è trasformato in archive! Le carte avversarie diventano Bulbi Inutili e compare La Galassia Bulbonica!`;
+
+  return {
+    ...state,
+    player: actor === 'player' ? nextActor : nextEnemy,
+    ai: actor === 'ai' ? nextActor : nextEnemy,
+    phase: shouldGrantAction ? 'ACTION' : state.phase,
+    actionsRemaining: shouldGrantAction ? Math.max(1, state.actionsRemaining) : state.actionsRemaining,
+    pendingTargeting: null,
+    pendingChoice: null,
+    lastEventBanner: msg,
+    logs: addLog(state.logs, state.turnNumber, actor, msg),
+    trollEvent: {
+      id: nextId('troll'),
+      by: actor,
+    },
+  };
 }
 
 export function resolvePlayRaggio(
@@ -2134,7 +2325,12 @@ export function executeSingleAiAction(state: GameState): {
   const pianoActive = Boolean(state.pianoDastyano);
   const findInHand = (id: CardInstance['cardId']) => ai.hand.find((c) => c.cardId === id);
 
-  // 0. Il Seme Eterno (Mitica) o Il Teorema di Dasti
+  // 0. Il Token del Dasti, Il Seme Eterno (Mitica) o Il Teorema di Dasti
+  const tokenDasti = findInHand('token_dasti');
+  if (tokenDasti) {
+    return { nextState: resolvePlayTokenDasti(state, 'ai', tokenDasti.uid), played: true };
+  }
+
   const semeEterno = findInHand('seme_eterno');
   if (semeEterno) {
     return { nextState: resolvePlaySemeEterno(state, 'ai', semeEterno.uid), played: true };
@@ -2154,7 +2350,7 @@ export function executeSingleAiAction(state: GameState): {
   // 2. Giglio su un Germoglio pronto
   const giglio = findInHand('giglio');
   if (giglio) {
-    const target = ai.plants.find((p) => p.sproutCard && !p.lilyCard && !p.membraneCard);
+    const target = ai.plants.find((p) => p.sproutCard && !p.lilyCard);
     if (target) {
       return { nextState: resolvePlayLily(state, 'ai', giglio.uid, target.id), played: true };
     }
@@ -2169,7 +2365,7 @@ export function executeSingleAiAction(state: GameState): {
   // 4. Germoglio su un Bulbo libero
   const germoglio = findInHand('germoglio');
   if (germoglio) {
-    const target = ai.plants.find((p) => !p.sproutCard && !p.membraneCard);
+    const target = ai.plants.find((p) => !p.sproutCard);
     if (target) {
       return { nextState: resolvePlaySprout(state, 'ai', germoglio.uid, target.id), played: true };
     }
@@ -2196,7 +2392,7 @@ export function executeSingleAiAction(state: GameState): {
   // 6. Mario se può recuperare un Germoglio (con Bulbo libero) o un Bulbo dagli scarti
   const mario = findInHand('mario');
   if (mario) {
-    const freeBulb = ai.plants.find((p) => !p.sproutCard && !p.membraneCard);
+    const freeBulb = ai.plants.find((p) => !p.sproutCard);
     const discardSprout = freeBulb
       ? state.discardPile.find((c) => c.cardId === 'germoglio')
       : undefined;
@@ -2236,24 +2432,10 @@ export function executeSingleAiAction(state: GameState): {
   // 9. La Schiuma (se Piano Dastyano non attivo)
   const schiuma = findInHand('schiuma');
   if (schiuma && !pianoActive) {
-    const { validSproutPlantIds, validMembranePlantIds } = getSchiumaTargets(state, 'ai');
-    // Sblocca una propria pianta congelata oppure distrugge un germoglio avversario
-    const ownFrozen = ai.plants.find((p) => Boolean(p.membraneCard));
-    if (ownFrozen) {
-      return {
-        nextState: resolveSchiumaTarget(state, 'ai', schiuma.uid, ownFrozen.id),
-        played: true,
-      };
-    }
+    const { validSproutPlantIds } = getSchiumaTargets(state, 'ai');
     if (validSproutPlantIds.length > 0) {
       return {
         nextState: resolveSchiumaTarget(state, 'ai', schiuma.uid, validSproutPlantIds[0]),
-        played: true,
-      };
-    }
-    if (validMembranePlantIds.length > 0) {
-      return {
-        nextState: resolveSchiumaTarget(state, 'ai', schiuma.uid, validMembranePlantIds[0]),
         played: true,
       };
     }
@@ -2262,26 +2444,7 @@ export function executeSingleAiAction(state: GameState): {
     }
   }
 
-  // 10. La Membrana: congela un Germoglio avversario o protegge un proprio Giglio
-  const membrana = findInHand('membrana');
-  if (membrana) {
-    const enemySprout = player.plants.find((p) => p.sproutCard && !p.lilyCard && !p.membraneCard);
-    if (enemySprout) {
-      return {
-        nextState: resolvePlayMembrana(state, 'ai', membrana.uid, enemySprout.id),
-        played: true,
-      };
-    }
-    const ownLily = ai.plants.find((p) => p.lilyCard && !p.membraneCard);
-    if (ownLily) {
-      return {
-        nextState: resolvePlayMembrana(state, 'ai', membrana.uid, ownLily.id),
-        played: true,
-      };
-    }
-  }
-
-  // 11. Il Piano Dastyano se ha >= 2 Bulbi e non è già attivo
+  // 10. Il Piano Dastyano se ha >= 2 Bulbi e non è già attivo
   const piano = findInHand('piano_dastyano');
   if (piano && !pianoActive && ai.plants.length >= 2) {
     return { nextState: resolvePlayPianoDastyano(state, 'ai', piano.uid), played: true };
@@ -2324,7 +2487,6 @@ export function executeSingleAiAction(state: GameState): {
     const target =
       ai.plants.find((p) => p.lilyCard && !p.siliconeCard) ||
       ai.plants.find((p) => p.sproutCard && !p.siliconeCard) ||
-      ai.plants.find((p) => p.membraneCard && !p.siliconeCard) ||
       ai.plants.find((p) => !p.siliconeCard);
     if (target) {
       return { nextState: resolvePlaySilicone(state, 'ai', silicone.uid, target.id), played: true };
@@ -2357,6 +2519,18 @@ export function executeSingleAiAction(state: GameState): {
         played: true,
       };
     }
+    if (targets.canBreakPedana) {
+      return {
+        nextState: resolveTrapanoStructure(state, 'ai', trapano.uid, 'pedana'),
+        played: true,
+      };
+    }
+    if (targets.canBreakGalleria) {
+      return {
+        nextState: resolveTrapanoStructure(state, 'ai', trapano.uid, 'galleria'),
+        played: true,
+      };
+    }
     if (targets.validEnemyPlantIds.length > 0) {
       return {
         nextState: resolveTrapanoPlant(state, 'ai', trapano.uid, targets.validEnemyPlantIds[0]),
@@ -2377,6 +2551,21 @@ export function executeSingleAiAction(state: GameState): {
         return { nextState: resolvePlayRaggio(state, 'ai', raggio.uid, target.id), played: true };
       }
     }
+  }
+
+  const galleriaDasti = findInHand('galleria_dasti');
+  if (galleriaDasti) {
+    return { nextState: resolvePlayGalleriaDasti(state, 'ai', galleriaDasti.uid), played: true };
+  }
+
+  const marmittaDasti = findInHand('marmitta_dasti');
+  if (marmittaDasti) {
+    return { nextState: resolvePlayMarmittaDasti(state, 'ai', marmittaDasti.uid), played: true };
+  }
+
+  const pedanaDasti = findInHand('pedana_dasti');
+  if (pedanaDasti) {
+    return { nextState: resolvePlayPedanaDasti(state, 'ai', pedanaDasti.uid), played: true };
   }
 
   const crosta = findInHand('crosta');
@@ -2426,6 +2615,8 @@ export function chooseAiDiscardUid(state: GameState): string | null {
   if (state.ai.hand.length <= MAX_HAND_SIZE) return null;
 
   const priority: Record<CardInstance['cardId'], number> = {
+    galassia_bulbonica: 999,
+    token_dasti: 200,
     seme_eterno: 150,
     teorema_dasti: 120,
     giglio: 100,
@@ -2434,10 +2625,13 @@ export function chooseAiDiscardUid(state: GameState): string | null {
     germoglio: 85,
     bulbo: 80,
     edificio: 78,
+    galleria_dasti: 77,
     silicone: 76,
     placca: 75,
     raggio: 74,
+    marmitta_dasti: 74,
     plug: 73,
+    pedana_dasti: 73,
     cartongesso: 72,
     gradiente: 71,
     crosta: 70,
@@ -2446,10 +2640,10 @@ export function chooseAiDiscardUid(state: GameState): string | null {
     mario: 65,
     radice: 55,
     schiuma: state.pianoDastyano ? 10 : 50,
-    membrana: 45,
     piano_dastyano: state.pianoDastyano ? 15 : 48,
     cadei_dasti: 40,
     bilancia: 35,
+    bulbo_inutile: 1,
   };
 
   const sorted = [...state.ai.hand].sort((a, b) => priority[a.cardId] - priority[b.cardId]);

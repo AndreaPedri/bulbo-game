@@ -4,6 +4,7 @@ import {
   Award,
   BookOpen,
   Building2,
+  Compass,
   Layers,
   Library,
   LogOut,
@@ -18,6 +19,7 @@ import {
   VolumeX,
   Wrench,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   CARD_DEFINITIONS,
@@ -27,6 +29,7 @@ import {
 } from './data/cards';
 import {
   DEFAULT_COSMETICS,
+  formatCoins,
   getActionCoinReward,
   getBulboPassLevel,
   getNameColorHex,
@@ -54,12 +57,19 @@ import {
 } from './components/MultiplayerUI';
 import { PlantSlot } from './components/PlantSlot';
 import {
+  AdminBadgeIcon,
   CoinIcon,
   getTableThemeBackdropClass,
   ProfileAvatar,
   TableCompanion,
 } from './components/ProfileCosmetics';
 import { ProfileModal } from './components/ProfileModal';
+import {
+  AnimeTrollOverlay,
+  CodeRewardOverlay,
+  GalassiaVictoryOverlay,
+  SecretCodeModal,
+} from './components/SecretOverlays';
 import { ShopModal } from './components/ShopModal';
 import { SocialModal } from './components/SocialModal';
 import { StartScene } from './components/StartScene';
@@ -87,6 +97,7 @@ import {
   resolvePlayMarioSimple,
   resolvePlayMarioWithDiscard,
   resolveSchiumaDraw,
+  triggerAdminTroll,
 } from './utils/gameEngine';
 import { soundFX } from './utils/sound';
 
@@ -108,6 +119,16 @@ export function App() {
   const [showProfile, setShowProfile] = useState(false);
   const [showSocial, setShowSocial] = useState(false);
   const [showAccounts, setShowAccounts] = useState(false);
+  const [showCodes, setShowCodes] = useState(false);
+  const [unlockedSecretCode, setUnlockedSecretCode] = useState<'bulbo' | 'admin67' | null>(null);
+  const [trollOverlayState, setTrollOverlayState] = useState<{
+    initiatorName: string;
+    initiatorIsSelf: boolean;
+  } | null>(null);
+  const [galassiaOverlayState, setGalassiaOverlayState] = useState<{
+    winnerName: string;
+    winnerIsSelf: boolean;
+  } | null>(null);
   const [muted, setMuted] = useState(false);
   const [playFx, setPlayFx] = useState<PlayFxPayload | null>(null);
   const [tableShake, setTableShake] = useState<{
@@ -147,6 +168,8 @@ export function App() {
   } | null>(null);
   const rewardedMatchRef = React.useRef<string | null>(null);
   const soloMatchEpochRef = React.useRef<number>(1);
+  const lastSeenTrollIdRef = React.useRef<string | null>(null);
+  const lastSeenGalassiaWinIdRef = React.useRef<string | null>(null);
 
   const profile = usePlayerProfile();
 
@@ -165,12 +188,19 @@ export function App() {
     }
     setPlayFx({ id: Date.now() + Math.random(), cardId });
     const duration =
-      cardId === 'seme_eterno' ? 1850 : cardId === 'teorema_dasti' ? 1700 : 720;
+      cardId === 'token_dasti'
+        ? 2250
+        : cardId === 'seme_eterno'
+        ? 2200
+        : cardId === 'teorema_dasti'
+        ? 2050
+        : 1120;
     fxTimerRef.current = window.setTimeout(() => {
       setPlayFx(null);
     }, duration);
 
     const heavyShakeCards: CardId[] = [
+      'token_dasti',
       'seme_eterno',
       'teorema_dasti',
       'trapano',
@@ -185,6 +215,9 @@ export function App() {
       'cartongesso',
       'placca',
       'silicone',
+      'pedana_dasti',
+      'marmitta_dasti',
+      'galleria_dasti',
     ];
     if (heavyShakeCards.includes(cardId) || mediumShakeCards.includes(cardId)) {
       const intensity: 'medium' | 'heavy' = heavyShakeCards.includes(cardId)
@@ -194,7 +227,7 @@ export function App() {
       setTableShake({ id: Date.now() + Math.random(), intensity });
       shakeTimerRef.current = window.setTimeout(() => {
         setTableShake(null);
-      }, 420);
+      }, 480);
     }
   }, []);
 
@@ -250,12 +283,17 @@ export function App() {
     () => {
       // Avvio automatico con animazione quando una sfida viene accettata
       actionCoinsThisMatchRef.current = 0;
+      lastSeenTrollIdRef.current = null;
+      lastSeenGalassiaWinIdRef.current = null;
+      setTrollOverlayState(null);
+      setGalassiaOverlayState(null);
       setShowMultiplayer(false);
       setShowShop(false);
       setShowBulboPass(false);
       setShowProfile(false);
       setShowSocial(false);
       setShowAccounts(false);
+      setShowCodes(false);
       setShowRules(false);
       setShowGallery(false);
       setInspectCards(null);
@@ -266,7 +304,8 @@ export function App() {
       soundFX.play('turn');
     },
     profile.activeAccount?.username,
-    handleIncomingSocialEvent
+    handleIncomingSocialEvent,
+    profile.isAdmin
   );
 
   // Se l'avversario abbandona la partita multiplayer, torna alla lobby con avviso
@@ -350,7 +389,7 @@ export function App() {
       ? `mp_${mp.activeMatch.matchId}`
       : `solo_${soloMatchEpochRef.current}`;
 
-  // Animazione speciale quando il giocatore trova Il Seme Eterno (1 su 67) o Il Teorema di Dasti (1 su 30)
+  // Animazione speciale quando il giocatore trova Il Token del Dasti, Il Seme Eterno o Il Teorema di Dasti
   useEffect(() => {
     if (screen !== 'PLAYING') {
       prevPlayerHandSnapRef.current = null;
@@ -364,13 +403,16 @@ export function App() {
     if (prev && prev.matchKey === currentMatchKey) {
       const newlyDrawnRare =
         gameState.player.hand.find(
+          (c) => c.cardId === 'token_dasti' && !prev.uids.includes(c.uid)
+        ) ??
+        gameState.player.hand.find(
           (c) => c.cardId === 'seme_eterno' && !prev.uids.includes(c.uid)
         ) ??
         gameState.player.hand.find(
           (c) => c.cardId === 'teorema_dasti' && !prev.uids.includes(c.uid)
         );
       if (newlyDrawnRare) {
-        soundFX.play('legendary');
+        soundFX.play(newlyDrawnRare.cardId === 'token_dasti' ? 'tokenUnlock' : 'legendary');
         setRareCardReveal(newlyDrawnRare.cardId as RareCardRevealId);
       }
     }
@@ -516,16 +558,24 @@ export function App() {
     if (topCard && topCard.uid !== lastSeenMpDiscardRef.current) {
       lastSeenMpDiscardRef.current = topCard.uid;
       if (gameState.currentTurn === 'ai') {
-        if (topCard.cardId === 'teorema_dasti' || topCard.cardId === 'seme_eterno') {
+        if (topCard.cardId === 'token_dasti') {
+          soundFX.play('tokenUnlock');
+        } else if (topCard.cardId === 'teorema_dasti' || topCard.cardId === 'seme_eterno') {
           soundFX.play('legendary');
+        } else if (topCard.cardId === 'marmitta_dasti') {
+          soundFX.play('turbo');
         } else if (topCard.cardId === 'giglio') soundFX.play('bloom');
         else if (topCard.cardId === 'schiuma') soundFX.play('foam');
         else if (topCard.cardId === 'raggio' || topCard.cardId === 'trapano' || topCard.cardId === 'plug') {
           soundFX.play('zap');
-        } else if (topCard.cardId === 'edificio' || topCard.cardId === 'cadei_dasti') {
+        } else if (
+          topCard.cardId === 'edificio' ||
+          topCard.cardId === 'cadei_dasti' ||
+          topCard.cardId === 'pedana_dasti' ||
+          topCard.cardId === 'galleria_dasti'
+        ) {
           soundFX.play('impact');
         } else if (
-          topCard.cardId === 'membrana' ||
           topCard.cardId === 'placca' ||
           topCard.cardId === 'cartongesso' ||
           topCard.cardId === 'silicone' ||
@@ -567,8 +617,12 @@ export function App() {
               (c) => !nextState.ai.hand.some((nc) => nc.uid === c.uid)
             );
             if (playedCard) {
-              if (playedCard.cardId === 'teorema_dasti' || playedCard.cardId === 'seme_eterno') {
+              if (playedCard.cardId === 'token_dasti') {
+                soundFX.play('tokenUnlock');
+              } else if (playedCard.cardId === 'teorema_dasti' || playedCard.cardId === 'seme_eterno') {
                 soundFX.play('legendary');
+              } else if (playedCard.cardId === 'marmitta_dasti') {
+                soundFX.play('turbo');
               } else if (playedCard.cardId === 'giglio') soundFX.play('bloom');
               else if (playedCard.cardId === 'germoglio') soundFX.play('sprout');
               else if (playedCard.cardId === 'bulbo') soundFX.play('plant');
@@ -580,11 +634,12 @@ export function App() {
                 soundFX.play('zap');
               } else if (
                 playedCard.cardId === 'edificio' ||
-                playedCard.cardId === 'cadei_dasti'
+                playedCard.cardId === 'cadei_dasti' ||
+                playedCard.cardId === 'pedana_dasti' ||
+                playedCard.cardId === 'galleria_dasti'
               ) {
                 soundFX.play('impact');
               } else if (
-                playedCard.cardId === 'membrana' ||
                 playedCard.cardId === 'placca' ||
                 playedCard.cardId === 'radice' ||
                 playedCard.cardId === 'cartongesso' ||
@@ -609,7 +664,7 @@ export function App() {
             actionsRemaining: 0,
           };
         });
-      }, 480);
+      }, 640);
       return () => window.clearTimeout(timer);
     }
 
@@ -642,6 +697,10 @@ export function App() {
   const startSoloDeal = () => {
     soloMatchEpochRef.current += 1;
     actionCoinsThisMatchRef.current = 0;
+    lastSeenTrollIdRef.current = null;
+    lastSeenGalassiaWinIdRef.current = null;
+    setTrollOverlayState(null);
+    setGalassiaOverlayState(null);
     setLastReward(null);
     setActionCoinToast(null);
     setInspectCards(null);
@@ -650,6 +709,7 @@ export function App() {
     setShowProfile(false);
     setShowSocial(false);
     setShowAccounts(false);
+    setShowCodes(false);
     setMatchMode('SOLO');
     setSoloState(createInitialGameState());
     setDealtCount(0);
@@ -662,6 +722,10 @@ export function App() {
       mp.leaveMatch();
       setMatchMode('SOLO');
     }
+    lastSeenTrollIdRef.current = null;
+    lastSeenGalassiaWinIdRef.current = null;
+    setTrollOverlayState(null);
+    setGalassiaOverlayState(null);
     setActionCoinToast(null);
     setInspectCards(null);
     setShowShop(false);
@@ -669,6 +733,7 @@ export function App() {
     setShowProfile(false);
     setShowSocial(false);
     setShowAccounts(false);
+    setShowCodes(false);
     setShowRules(false);
     setShowGallery(false);
     setShowMultiplayer(false);
@@ -684,6 +749,15 @@ export function App() {
       return;
     }
     startSoloDeal();
+  };
+
+  const handleAdminTrollClick = () => {
+    if (!profile.isAdmin || screen !== 'PLAYING' || gameState.status !== 'PLAYING') return;
+    if (matchMode === 'MULTIPLAYER') {
+      mp.sendMatchAction({ type: 'mp:admin_troll' });
+    } else {
+      setSoloState((prev) => triggerAdminTroll(prev, 'player'));
+    }
   };
 
   const toggleMute = () => {
@@ -771,17 +845,24 @@ export function App() {
       return;
     }
 
-    if (card.cardId === 'teorema_dasti' || card.cardId === 'seme_eterno') {
+    if (card.cardId === 'token_dasti') {
+      soundFX.play('tokenUnlock');
+    } else if (card.cardId === 'teorema_dasti' || card.cardId === 'seme_eterno') {
       soundFX.play('legendary');
+    } else if (card.cardId === 'marmitta_dasti') {
+      soundFX.play('turbo');
     } else if (card.cardId === 'bulbo') soundFX.play('plant');
     else if (card.cardId === 'giglio') soundFX.play('bloom');
     else if (card.cardId === 'plug' || card.cardId === 'raggio' || card.cardId === 'trapano') {
       soundFX.play('zap');
-    } else if (card.cardId === 'edificio') {
+    } else if (
+      card.cardId === 'edificio' ||
+      card.cardId === 'pedana_dasti' ||
+      card.cardId === 'galleria_dasti'
+    ) {
       soundFX.play('impact');
     } else if (
       card.cardId === 'placca' ||
-      card.cardId === 'membrana' ||
       card.cardId === 'cartongesso' ||
       card.cardId === 'silicone' ||
       card.cardId === 'crosta'
@@ -798,6 +879,10 @@ export function App() {
       'edificio',
       'gradiente',
       'plug',
+      'pedana_dasti',
+      'marmitta_dasti',
+      'galleria_dasti',
+      'token_dasti',
       'teorema_dasti',
       'seme_eterno',
       'dasti',
@@ -841,9 +926,6 @@ export function App() {
     } else if (pt.type === 'PLACE_ROOT') {
       soundFX.play('shield');
       triggerPlayFx('radice');
-    } else if (pt.type === 'PLACE_MEMBRANA') {
-      soundFX.play('shield');
-      triggerPlayFx('membrana');
     } else if (pt.type === 'PLACE_SILICONE') {
       soundFX.play('shield');
       triggerPlayFx('silicone');
@@ -898,7 +980,6 @@ export function App() {
     ids.push('bulbo');
     if (plant.rootCard) ids.push('radice');
     if (plant.crustCard) ids.push('crosta');
-    if (plant.membraneCard) ids.push('membrana');
     if (plant.siliconeCard) ids.push('silicone');
     setInspectCards(ids);
   };
@@ -915,17 +996,11 @@ export function App() {
     ) {
       return owner === 'player' && pt.validPlantIds.includes(plantId);
     }
-    if (pt.type === 'PLACE_MEMBRANA') {
-      return pt.validPlantIds.includes(plantId);
-    }
     if (pt.type === 'RAGGIO_TARGET') {
       return owner === 'ai' && pt.validEnemyPlantIds.includes(plantId);
     }
     if (pt.type === 'SCHIUMA_TARGET') {
-      return (
-        pt.validMembranePlantIds.includes(plantId) ||
-        (owner === 'ai' && pt.validSproutPlantIds.includes(plantId))
-      );
+      return owner === 'ai' && pt.validSproutPlantIds.includes(plantId);
     }
     if (pt.type === 'TRAPANO_TARGET') {
       return owner === 'ai' && pt.validEnemyPlantIds.includes(plantId);
@@ -1063,6 +1138,34 @@ export function App() {
   const activeDisplayName = profile.activeAccount?.username || mp.playerName || 'Giardiniere';
   const nextPendingGift = profile.pendingGifts[0] ?? null;
 
+  useEffect(() => {
+    if (screen !== 'PLAYING') return;
+    const ev = gameState.trollEvent;
+    if (ev && ev.id !== lastSeenTrollIdRef.current) {
+      lastSeenTrollIdRef.current = ev.id;
+      const initiatorIsSelf = ev.by === 'player';
+      soundFX.play('animeTroll');
+      setTrollOverlayState({
+        initiatorName: initiatorIsSelf ? activeDisplayName : opponentLabel,
+        initiatorIsSelf,
+      });
+    }
+  }, [screen, currentMatchKey, gameState.trollEvent, activeDisplayName, opponentLabel]);
+
+  useEffect(() => {
+    if (screen !== 'PLAYING') return;
+    const ev = gameState.galassiaWinEvent;
+    if (ev && ev.id !== lastSeenGalassiaWinIdRef.current) {
+      lastSeenGalassiaWinIdRef.current = ev.id;
+      const winnerIsSelf = ev.winner === 'player';
+      soundFX.play('galassiaWin');
+      setGalassiaOverlayState({
+        winnerName: winnerIsSelf ? activeDisplayName : opponentLabel,
+        winnerIsSelf,
+      });
+    }
+  }, [screen, currentMatchKey, gameState.galassiaWinEvent, activeDisplayName, opponentLabel]);
+
   const handleRenamePlayerEverywhere = (nextName: string) => {
     const res = profile.renameActiveUsername(nextName);
     if (res.ok) {
@@ -1145,6 +1248,7 @@ export function App() {
           playerName={activeDisplayName}
           bio={profile.bio}
           equipped={profile.equipped}
+          isAdmin={profile.isAdmin}
           otherPlayers={mp.otherPlayers}
           sentChallenge={mp.sentChallenge}
           notice={mp.notice}
@@ -1163,6 +1267,7 @@ export function App() {
           playerName={activeDisplayName}
           bio={profile.bio}
           coins={profile.coins}
+          isAdmin={profile.isAdmin}
           gamesPlayed={profile.gamesPlayed}
           wins={profile.wins}
           losses={profile.losses}
@@ -1183,6 +1288,7 @@ export function App() {
         <SocialModal
           activeUsername={activeDisplayName}
           coins={profile.coins}
+          isAdmin={profile.isAdmin}
           unlockedKeys={profile.unlockedKeys}
           friends={profile.friends}
           incomingRequests={profile.incomingRequests}
@@ -1221,6 +1327,7 @@ export function App() {
       {showShop && (
         <ShopModal
           coins={profile.coins}
+          isAdmin={profile.isAdmin}
           playerName={activeDisplayName}
           bio={profile.bio}
           equipped={profile.equipped}
@@ -1236,6 +1343,7 @@ export function App() {
       {showBulboPass && (
         <BulboPassModal
           coins={profile.coins}
+          isAdmin={profile.isAdmin}
           bulboPass={profile.bulboPass}
           equipped={profile.equipped}
           onUnlockPass={() => {
@@ -1252,6 +1360,27 @@ export function App() {
           onClose={() => setShowBulboPass(false)}
         />
       )}
+
+      <SecretCodeModal
+        isOpen={showCodes}
+        isLoggedIn={profile.isLoggedIn}
+        onClose={() => setShowCodes(false)}
+        onRedeem={(rawCode) => {
+          const res = profile.redeemSecretCode(rawCode);
+          if (res.ok && res.code) {
+            soundFX.play('codeUnlock');
+            setUnlockedSecretCode(res.code);
+          } else {
+            soundFX.play('error');
+          }
+          return res;
+        }}
+      />
+
+      <CodeRewardOverlay
+        unlockedCode={unlockedSecretCode}
+        onDismiss={() => setUnlockedSecretCode(null)}
+      />
 
       {inspectCards && (
         <CardInspectModal cards={inspectCards} onClose={() => setInspectCards(null)} />
@@ -1289,6 +1418,7 @@ export function App() {
       <>
         <StartScene
           coins={profile.coins}
+          isAdmin={profile.isAdmin}
           playerName={activeDisplayName}
           bio={profile.bio}
           equipped={profile.equipped}
@@ -1318,6 +1448,7 @@ export function App() {
             else setShowProfile(true);
           }}
           onOpenAccounts={() => setShowAccounts(true)}
+          onOpenCodes={() => setShowCodes(true)}
           onOpenRules={() => setShowRules(true)}
           onOpenGallery={() => setShowGallery(true)}
         />
@@ -1342,8 +1473,8 @@ export function App() {
         className="pointer-events-none fixed inset-0 w-full h-full object-cover opacity-[0.11]"
       />
       {/* TOP BAR PULITA */}
-      <header className="relative z-10 flex items-center justify-between gap-1.5 sm:gap-6 px-2.5 sm:px-8 py-2 sm:py-2.5 bg-[#17120c]/85 border-b border-[#b8893f]/25 backdrop-blur-xs">
-        <span className="font-display font-bold text-[13px] sm:text-xl text-[#f7dca1] whitespace-nowrap shrink-0">
+      <header className="relative z-10 flex items-center justify-between gap-1.5 sm:gap-6 px-2.5 sm:px-8 py-2 sm:py-2.5 bg-[#121610]/88 border-b border-[#d6b266]/20 backdrop-blur-md shadow-[0_6px_24px_rgba(0,0,0,0.35)]">
+        <span className="font-display font-bold text-[13px] sm:text-xl text-[#ffe39c] tracking-wide whitespace-nowrap shrink-0">
           Gioco dei Bulbi
         </span>
 
@@ -1422,7 +1553,9 @@ export function App() {
 
           <div className="relative min-h-[38px] sm:min-h-[40px] flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#241a10]/90 border border-[#b8893f]/45 text-[#ffe08a] shrink-0">
             <CoinIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="font-mono-num text-xs sm:text-sm font-bold">{profile.coins}</span>
+            <span className="font-mono-num text-xs sm:text-sm font-bold">
+              {formatCoins(profile.coins, profile.isAdmin)}
+            </span>
             <AnimatePresence>
               {actionCoinToast && (
                 <motion.span
@@ -1430,7 +1563,7 @@ export function App() {
                   initial={{ opacity: 0, y: 8, scale: 0.8 }}
                   animate={{ opacity: 1, y: 26, scale: 1.08 }}
                   exit={{ opacity: 0, y: 36, scale: 0.9 }}
-                  transition={{ duration: 0.28 }}
+                  transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
                   className="pointer-events-none absolute right-0 top-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#2a1f10] border border-[#f0c050]/80 text-[#ffe48f] font-mono-num text-xs font-bold shadow-lg whitespace-nowrap"
                 >
                   +{actionCoinToast.amount}
@@ -1461,7 +1594,7 @@ export function App() {
                 : { x: [0, -4, 4, -2, 2, 0], y: [0, 2.5, -2.5, 1, 0] }
               : { x: 0, y: 0 }
           }
-          transition={{ duration: tableShake?.intensity === 'heavy' ? 0.38 : 0.28, ease: 'easeOut' }}
+          transition={{ duration: tableShake?.intensity === 'heavy' ? 0.45 : 0.34, ease: 'easeOut' }}
           className="relative z-10 flex-1 max-w-[1260px] w-full mx-auto px-2 sm:px-8 py-2 sm:py-4 flex flex-col justify-between gap-2 sm:gap-4"
         >
           {/* 1. AVVERSARIO */}
@@ -1476,17 +1609,22 @@ export function App() {
                   />
                 )}
                 <div className="min-w-0">
-                  <span
-                    className="font-display font-bold text-sm sm:text-base block truncate"
-                    style={{
-                      color:
-                        matchMode === 'MULTIPLAYER' && mp.activeMatch?.opponentProfile
-                          ? getNameColorHex(mp.activeMatch.opponentProfile.nameColorId)
-                          : '#f5e7c8',
-                    }}
-                  >
-                    {opponentLabel}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="font-display font-bold text-sm sm:text-base block truncate"
+                      style={{
+                        color:
+                          matchMode === 'MULTIPLAYER' && mp.activeMatch?.opponentProfile
+                            ? getNameColorHex(mp.activeMatch.opponentProfile.nameColorId)
+                            : '#f5e7c8',
+                      }}
+                    >
+                      {opponentLabel}
+                    </span>
+                    {matchMode === 'MULTIPLAYER' && mp.activeMatch?.opponentIsAdmin && (
+                      <AdminBadgeIcon className="w-3.5 h-3.5" />
+                    )}
+                  </div>
                   {matchMode === 'MULTIPLAYER' && mp.activeMatch?.opponentBio && (
                     <span className="hidden sm:block text-[11px] text-[#b4c7ad] truncate max-w-[220px]">
                       {mp.activeMatch.opponentBio}
@@ -1611,6 +1749,55 @@ export function App() {
                     </button>
                   );
                 })()}
+                {gameState.ai.pedane.length > 0 && (() => {
+                  const canDrillPedana =
+                    gameState.pendingTargeting?.type === 'TRAPANO_TARGET' &&
+                    gameState.pendingTargeting.canBreakPedana;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        canDrillPedana
+                          ? handleStructureSelectTarget('pedana')
+                          : setInspectCards(['pedana_dasti'])
+                      }
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs cursor-pointer transition-all ${
+                        canDrillPedana
+                          ? 'bg-[#7a2e25] border border-[#f5a598] text-[#fff0eb] font-bold target-highlight'
+                          : 'text-[#f5c878] hover:underline'
+                      }`}
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      Pedana{gameState.ai.pedane.length > 1 ? ` ×${gameState.ai.pedane.length}` : ''}
+                      {canDrillPedana ? ' (Fora)' : ''}
+                    </button>
+                  );
+                })()}
+                {gameState.ai.gallerie.length > 0 && (() => {
+                  const canDrillGalleria =
+                    gameState.pendingTargeting?.type === 'TRAPANO_TARGET' &&
+                    gameState.pendingTargeting.canBreakGalleria;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        canDrillGalleria
+                          ? handleStructureSelectTarget('galleria')
+                          : setInspectCards(['galleria_dasti'])
+                      }
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs cursor-pointer transition-all ${
+                        canDrillGalleria
+                          ? 'bg-[#7a2e25] border border-[#f5a598] text-[#fff0eb] font-bold target-highlight'
+                          : 'text-[#8df5db] hover:underline'
+                      }`}
+                    >
+                      <Compass className="w-3.5 h-3.5" />
+                      Galleria
+                      {gameState.ai.gallerie.length > 1 ? ` ×${gameState.ai.gallerie.length}` : ''}
+                      {canDrillGalleria ? ' (Fora)' : ''}
+                    </button>
+                  );
+                })()}
                 {gameState.ai.characters.length > 0 && (
                   <span className="inline-flex items-center gap-1 text-xs text-[#e6d5b5]">
                     <User className="w-3.5 h-3.5" />
@@ -1621,7 +1808,7 @@ export function App() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 sm:gap-3.5">
                 <AnimatePresence>
                   {opponentDelta !== null && (
                     <motion.span
@@ -1635,6 +1822,15 @@ export function App() {
                     </motion.span>
                   )}
                 </AnimatePresence>
+                <div className="hidden sm:block w-28 h-2.5 rounded-full bg-[#101812] overflow-hidden border border-[#80653a]/45">
+                  <motion.div
+                    className="h-full bg-gradient-to-r from-[#d4973b] to-[#f7dca1] origin-left"
+                    animate={{
+                      scaleX: Math.min(1, opponentScore.total / TARGET_SYNERGY_POINTS),
+                    }}
+                    transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+                  />
+                </div>
                 <motion.span
                   key={opponentScore.total}
                   initial={{ scale: 1.18 }}
@@ -1647,10 +1843,10 @@ export function App() {
               </div>
             </div>
 
-            <div className="flex items-end justify-between gap-2 sm:gap-3 min-h-[86px] sm:min-h-[112px] rounded-2xl bg-[#0d160f]/45 border border-[#7c9670]/15 p-2 sm:p-3">
+            <div className="flex items-end justify-between gap-2 sm:gap-3 min-h-[86px] sm:min-h-[112px] rounded-2xl bg-[#0d160f]/58 border border-[#8ba87d]/22 shadow-[inset_0_1px_0_rgba(255,245,214,0.06)] p-2 sm:p-3">
               <div className="flex-1 flex flex-wrap items-center gap-2 sm:gap-3">
                 {gameState.ai.plants.length === 0 ? (
-                  <div className="w-full py-5 sm:py-7 rounded-xl border-2 border-dashed border-[#5c735a]/25 text-center text-xs sm:text-sm font-display font-semibold text-[#7d9479]">
+                  <div className="w-full py-5 sm:py-7 rounded-xl border border-dashed border-[#5c735a]/28 text-center text-xs sm:text-sm font-display font-semibold text-[#7d9479]">
                     Giardino vuoto
                   </div>
                 ) : (
@@ -1691,17 +1887,17 @@ export function App() {
           {/* 2. CENTRO: MAZZO · PIANO DASTYANO · SCARTI */}
           <section
             aria-label="Centro Tavolo"
-            className={`flex flex-col items-center gap-2 sm:gap-3.5 py-2 sm:py-3.5 px-2 sm:px-4 rounded-2xl border-y transition-colors duration-500 ${
+            className={`flex flex-col items-center gap-2 sm:gap-3 py-2 sm:py-3 px-2 sm:px-4 rounded-2xl border transition-colors duration-500 ${
               pianoActive
-                ? 'border-[#e6b34d]/40 bg-[#433015]/25'
-                : 'border-[#9c783f]/20'
+                ? 'border-[#e6b34d]/45 bg-[#433015]/28 shadow-[0_0_28px_rgba(230,179,77,0.12)]'
+                : 'border-[#9c783f]/22 bg-[#0c150e]/28'
             }`}
           >
             <div className="w-full flex items-center justify-center gap-2 sm:gap-12">
               <motion.div
                 initial={{ scale: 0.8, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 24 }}
               >
                 <CardBack
                   backId={profile.equipped.cardBackId}
@@ -1722,7 +1918,7 @@ export function App() {
                     exit={{ opacity: 0, scale: 0.92 }}
                     whileHover={{ y: -3 }}
                     onClick={() => setInspectCards(['piano_dastyano'])}
-                    className="flex items-center gap-2 sm:gap-3.5 px-2.5 sm:px-5 py-2 sm:py-3 rounded-2xl bg-[#382714]/90 border border-[#e6b34d]/75 hover:border-[#ffd875] transition-colors text-left cursor-pointer max-w-[132px] sm:max-w-none"
+                    className="flex items-center gap-2 sm:gap-3.5 px-2.5 sm:px-5 py-2 sm:py-3 rounded-2xl bg-[#382714]/90 border border-[#e6b34d]/75 hover:border-[#ffd875] transition-colors text-left cursor-pointer max-w-[132px] sm:max-w-none shadow-lg"
                   >
                     <div className="w-10 h-9 sm:w-18 sm:h-14 rounded-lg overflow-hidden border border-[#d6aa4e] shrink-0">
                       <CardArtwork cardId="piano_dastyano" />
@@ -1739,7 +1935,7 @@ export function App() {
                     key="piano-empty"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="px-3 sm:px-7 py-3 sm:py-5 rounded-2xl border-2 border-dashed border-[#7c9477]/30 text-center text-xs sm:text-sm font-display font-semibold text-[#9cb098]"
+                    className="px-3 sm:px-7 py-3 sm:py-5 rounded-2xl border border-dashed border-[#7c9477]/32 text-center text-xs sm:text-sm font-display font-semibold text-[#9cb098]"
                   >
                     <Sun className="w-4 h-4 sm:w-5 sm:h-5 mx-auto mb-1 opacity-70 text-[#d6aa4e]" />
                     <span>Piano</span>
@@ -1768,12 +1964,27 @@ export function App() {
                   </div>
                 </motion.button>
               ) : (
-                <div className="w-[78px] h-[102px] sm:w-[106px] sm:h-[132px] rounded-[14px] border-2 border-dashed border-[#7c9477]/30 flex flex-col items-center justify-center text-xs sm:text-sm font-display font-semibold text-[#8fa48b]">
+                <div className="w-[78px] h-[102px] sm:w-[106px] sm:h-[132px] rounded-[14px] border border-dashed border-[#7c9477]/32 flex flex-col items-center justify-center text-xs sm:text-sm font-display font-semibold text-[#8fa48b]">
                   <Layers className="w-5 h-5 mb-1 opacity-60" />
                   <span>Scarti</span>
                 </div>
               )}
             </div>
+
+            <AnimatePresence mode="wait">
+              {gameState.lastEventBanner && (
+                <motion.div
+                  key={gameState.lastEventBanner}
+                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                  className="px-3.5 py-1 rounded-full bg-[#131d15]/88 border border-[#d6aa4e]/35 text-[11px] sm:text-xs font-medium text-[#efe2c4] text-center max-w-xl truncate shadow-sm"
+                >
+                  {gameState.lastEventBanner}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </section>
 
           {/* 3. IL TUO GIARDINO & MANO */}
@@ -1793,6 +2004,7 @@ export function App() {
                     >
                       {activeDisplayName}
                     </h2>
+                    {profile.isAdmin && <AdminBadgeIcon className="w-3.5 h-3.5" />}
                     <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[#2c2112]/90 border border-[#b8893f]/45 text-[#f7d88b] text-[10px] font-semibold">
                       {getTitleLabel(profile.equipped.titleId)}
                     </span>
@@ -1842,6 +2054,30 @@ export function App() {
                   >
                     <Plug className="w-3.5 h-3.5" />
                     Plug{gameState.player.plugs.length > 1 ? ` ×${gameState.player.plugs.length}` : ''}
+                  </button>
+                )}
+                {gameState.player.pedane.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setInspectCards(['pedana_dasti'])}
+                    className="inline-flex items-center gap-1 text-xs text-[#f5c878] hover:underline cursor-pointer"
+                  >
+                    <Layers className="w-3.5 h-3.5" />
+                    Pedana
+                    {gameState.player.pedane.length > 1 ? ` ×${gameState.player.pedane.length}` : ''}
+                  </button>
+                )}
+                {gameState.player.gallerie.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setInspectCards(['galleria_dasti'])}
+                    className="inline-flex items-center gap-1 text-xs text-[#8df5db] hover:underline cursor-pointer"
+                  >
+                    <Compass className="w-3.5 h-3.5" />
+                    Galleria
+                    {gameState.player.gallerie.length > 1
+                      ? ` ×${gameState.player.gallerie.length}`
+                      : ''}
                   </button>
                 )}
                 {gameState.player.characters.length > 0 && (
@@ -1895,7 +2131,7 @@ export function App() {
               </div>
             </div>
 
-            <div className="flex items-end justify-between gap-2 sm:gap-3 min-h-[86px] sm:min-h-[112px] rounded-2xl bg-[#0d160f]/45 border border-[#7c9670]/20 p-2 sm:p-3">
+            <div className="flex items-end justify-between gap-2 sm:gap-3 min-h-[86px] sm:min-h-[112px] rounded-2xl bg-[#0d160f]/55 border border-[#8ba87d]/24 shadow-[inset_0_1px_0_rgba(255,245,214,0.06)] p-2 sm:p-3">
               <div className="flex-1 flex flex-wrap items-center gap-2 sm:gap-3">
                 {gameState.player.plants.length === 0 ? (
                   <div className="w-full py-5 sm:py-7 rounded-xl border-2 border-dashed border-[#698765]/35 text-center text-xs sm:text-base font-display font-bold text-[#9cb098]">
@@ -1952,9 +2188,9 @@ export function App() {
                         layout
                         initial={{
                           opacity: 0,
-                          y: -110,
-                          scale: 0.72,
-                          rotate: idx % 2 === 0 ? -4 : 4,
+                          y: -120,
+                          scale: 0.7,
+                          rotate: idx % 2 === 0 ? -5 : 5,
                         }}
                         animate={{
                           opacity: 1,
@@ -1962,11 +2198,12 @@ export function App() {
                           scale: 1,
                           rotate: fanRotate,
                         }}
-                        exit={{ opacity: 0, y: -40, scale: 0.8 }}
+                        exit={{ opacity: 0, y: -48, scale: 0.78 }}
                         transition={{
                           type: 'spring',
-                          stiffness: 360,
-                          damping: 25,
+                          stiffness: 290,
+                          damping: 23,
+                          mass: 0.92,
                         }}
                         className="shrink-0 snap-center hover:z-20"
                       >
@@ -2010,15 +2247,21 @@ export function App() {
                   !gameState.pendingTargeting &&
                   !mustDiscard && (
                     <div className="flex items-center gap-1.5" aria-label="Mosse rimaste">
-                      {[1, 2].map((step) => {
+                      {Array.from(
+                        { length: Math.max(2, gameState.actionsRemaining) },
+                        (_, idx) => idx + 1
+                      ).map((step) => {
                         const active = gameState.actionsRemaining >= step;
+                        const isBonus = step > 2;
                         return (
                           <motion.span
                             key={step}
                             animate={{ scale: active ? 1 : 0.78 }}
                             className={`w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-2 transition-colors ${
                               active
-                                ? 'bg-[#ffd257] border-[#fff0b8] shadow-[0_0_8px_rgba(255,210,87,0.7)]'
+                                ? isBonus
+                                  ? 'bg-[#6ef2b4] border-[#d6ffeb] shadow-[0_0_10px_rgba(110,242,180,0.85)]'
+                                  : 'bg-[#ffd257] border-[#fff0b8] shadow-[0_0_8px_rgba(255,210,87,0.7)]'
                                 : 'bg-transparent border-[#6e7e67]'
                             }`}
                           />
@@ -2069,6 +2312,26 @@ export function App() {
                         Fora Plug
                       </button>
                     )}
+                    {gameState.pendingTargeting.canBreakPedana && (
+                      <button
+                        type="button"
+                        onClick={() => handleStructureSelectTarget('pedana')}
+                        className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 min-h-[38px] sm:min-h-[40px] rounded-xl bg-[#7a2e25] border border-[#f5a598] text-[#fff0eb] text-xs font-display font-bold hover:bg-[#94382d] cursor-pointer"
+                      >
+                        <Wrench className="w-3.5 h-3.5" />
+                        Fora Pedana
+                      </button>
+                    )}
+                    {gameState.pendingTargeting.canBreakGalleria && (
+                      <button
+                        type="button"
+                        onClick={() => handleStructureSelectTarget('galleria')}
+                        className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 min-h-[38px] sm:min-h-[40px] rounded-xl bg-[#7a2e25] border border-[#f5a598] text-[#fff0eb] text-xs font-display font-bold hover:bg-[#94382d] cursor-pointer"
+                      >
+                        <Wrench className="w-3.5 h-3.5" />
+                        Fora Galleria
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -2085,6 +2348,19 @@ export function App() {
               </div>
 
               <div className="flex items-center gap-2 ml-auto">
+                {profile.isAdmin && screen === 'PLAYING' && gameState.status === 'PLAYING' && (
+                  <motion.button
+                    type="button"
+                    onClick={handleAdminTrollClick}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.94 }}
+                    className="min-h-[44px] sm:min-h-[46px] inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-[#7c12a8] via-[#b81d6c] to-[#d9791a] border-2 border-[#ffe270] text-[#fff8dc] font-display font-extrabold text-sm sm:text-base shadow-[0_0_22px_rgba(215,82,255,0.55)] hover:brightness-110 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                    title="Scatena Mario Archive su entrambi i giocatori"
+                  >
+                    <Zap className="w-4 h-4 text-[#ffe270] fill-current" />
+                    Troll
+                  </motion.button>
+                )}
                 {isPlayerTurn && gameState.phase === 'DRAW' ? (
                   <motion.button
                     type="button"
@@ -2125,7 +2401,7 @@ export function App() {
       {/* EFFETTO VISIVO QUANDO VIENE GIOCATA UNA CARTA */}
       <CardPlayFX fx={playFx} />
 
-      {/* GRANDE ANIMAZIONE DI RITROVAMENTO PER TEOREMA DI DASTI (1/30) E SEME ETERNO (1/67) */}
+      {/* GRANDE ANIMAZIONE DI RITROVAMENTO PER CARTE RARE E TOKEN DEL DASTI */}
       <TeoremaDrawOverlay
         cardId={rareCardReveal}
         onClose={() => setRareCardReveal(null)}
@@ -2152,10 +2428,7 @@ export function App() {
               mp.sendMatchAction({ type: 'mp:schiuma_target_mode', handCardUid: uid });
               return;
             }
-            const { validSproutPlantIds, validMembranePlantIds } = getSchiumaTargets(
-              gameState,
-              'player'
-            );
+            const { validSproutPlantIds } = getSchiumaTargets(gameState, 'player');
             setSoloState((prev) => ({
               ...prev,
               pendingChoice: null,
@@ -2163,7 +2436,6 @@ export function App() {
                 type: 'SCHIUMA_TARGET',
                 handCardUid: uid,
                 validSproutPlantIds,
-                validMembranePlantIds,
               },
             }));
           }}
@@ -2189,7 +2461,7 @@ export function App() {
               return;
             }
             const validOwnPlantIds = gameState.player.plants
-              .filter((p) => !p.sproutCard && !p.membraneCard)
+              .filter((p) => !p.sproutCard)
               .map((p) => p.id);
             if (validOwnPlantIds.length === 1) {
               soundFX.play('sprout');
@@ -2279,7 +2551,21 @@ export function App() {
         />
       )}
 
-      {gameState.status === 'GAME_OVER' && gameState.winner && (
+      <AnimeTrollOverlay
+        visible={Boolean(trollOverlayState)}
+        initiatorName={trollOverlayState?.initiatorName ?? 'Admin'}
+        initiatorIsSelf={Boolean(trollOverlayState?.initiatorIsSelf)}
+        onComplete={() => setTrollOverlayState(null)}
+      />
+
+      <GalassiaVictoryOverlay
+        visible={Boolean(galassiaOverlayState)}
+        winnerName={galassiaOverlayState?.winnerName ?? 'Admin'}
+        winnerIsSelf={Boolean(galassiaOverlayState?.winnerIsSelf)}
+        onComplete={() => setGalassiaOverlayState(null)}
+      />
+
+      {gameState.status === 'GAME_OVER' && gameState.winner && !galassiaOverlayState && (
         <VictoryModal
           winner={gameState.winner}
           winReason={gameState.winReason || ''}
@@ -2288,6 +2574,7 @@ export function App() {
           turnNumber={gameState.turnNumber}
           opponentName={opponentLabel}
           coinReward={lastReward}
+          isAdmin={profile.isAdmin}
           actionLabel={matchMode === 'MULTIPLAYER' ? 'Torna ai Giocatori' : 'Nuova Partita'}
           onNewGame={handleLeaveOrRestart}
           onReturnMenu={handleExitToMenu}

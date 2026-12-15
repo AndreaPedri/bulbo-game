@@ -8,6 +8,7 @@ import {
   Library,
   RotateCcw,
   Scale,
+  Search,
   Shield,
   ShoppingBag,
   Sparkles,
@@ -20,7 +21,7 @@ import {
   TARGET_SYNERGY_POINTS,
   TOTAL_DECK_CARDS,
 } from '../data/cards';
-import type { MatchCoinRewardBreakdown } from '../data/shop';
+import { formatCoins, type MatchCoinRewardBreakdown } from '../data/shop';
 import {
   CardCategory,
   CardId,
@@ -72,7 +73,7 @@ export const CardInspectModal: React.FC<InspectModalProps> = ({
                       : 'bg-[#2a1d11] text-[#f0dec0] hover:bg-[#3d2b1a]'
                   }`}
                 >
-                  {CARD_DEFINITIONS[cid].name}
+                  {cid === 'galassia_bulbonica' ? '???' : CARD_DEFINITIONS[cid].name}
                 </button>
               ))}
             </div>
@@ -89,7 +90,11 @@ export const CardInspectModal: React.FC<InspectModalProps> = ({
           </button>
         </div>
 
-        <GameCard cardId={activeCardId} variant="full" />
+        <GameCard
+          cardId={activeCardId}
+          variant="full"
+          mysteryMode={activeCardId === 'galassia_bulbonica'}
+        />
       </div>
     </div>
   );
@@ -184,25 +189,33 @@ export const RulesModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               <ul className="list-disc pl-5 space-y-1">
                 <li>
                   <strong>Piano Dastyano / Edificio / Gradiente:</strong> il Piano raddoppia i
-                  Bulbi e vieta la Schiuma; <strong>L’Edificio (+3 PT)</strong> protegge da Schiuma
-                  e Membrana; <strong>Il Gradiente</strong> dà +1 PT per ogni stadio diverso
-                  presente in campo e fa pescare 1 carta.
+                  Bulbi e vieta la Schiuma; <strong>L’Edificio (+3 PT)</strong> protegge dalla
+                  Schiuma; <strong>Il Gradiente</strong> dà +1 PT per ogni stadio diverso presente
+                  in campo e fa pescare 1 carta.
                 </li>
                 <li>
-                  <strong>Membrana, Schiuma, Crosta, Raggio e Silicone:</strong> la Membrana blocca una
-                  pianta; la Schiuma rimuove Germogli/Membrane o fa pescare 2 carte;{' '}
-                  <strong>La Crosta (+2 PT)</strong> protegge lasciando crescere;{' '}
-                  <strong>Il Raggio (+1 PT)</strong> brucia piante non protette;{' '}
-                  <strong>Il Silicone (+2 PT)</strong> sigilla totalmente una tua pianta.
+                  <strong>Schiuma, Crosta, Raggio e Silicone:</strong> la Schiuma rimuove un
+                  Germoglio avversario o fa pescare 2 carte; <strong>La Crosta (+2 PT)</strong>{' '}
+                  protegge lasciando crescere; <strong>Il Raggio (+1 PT)</strong> brucia piante non
+                  protette; <strong>Il Silicone (+2 PT)</strong> sigilla totalmente una tua pianta.
                 </li>
                 <li>
-                  <strong>Placca, Cartongesso, Plug, Trapano e Carte Rare:</strong> Placca (+2
-                  PT) e Cartongesso (+2 PT) proteggono da furti; <strong>Il Plug (+2 PT)</strong> fa
-                  pescare 1 carta; <strong>Il Trapano</strong> abbatte strutture/difese non al Silicone.{' '}
-                  <strong>Il Teorema di Dasti</strong> (rarità olografica 1 su 40 pescate) ruba tutte
-                  le piante dal giardino avversario! <strong>Il Seme Eterno</strong> (rarità mitica
-                  1 su 100 pescate) genera subito un Giglio radicato (+6 PT), dà +3 PT bonus e fa
-                  pescare 2 carte.
+                  <strong>Placca, Cartongesso, Plug, Trapano e Nuove Opere di Dasti:</strong> Placca
+                  (+2 PT) e Cartongesso (+2 PT) proteggono da furti; <strong>Il Plug (+2 PT)</strong>{' '}
+                  fa pescare 1 carta; <strong>La Pedana del Dasti (+2 PT)</strong> dà +1 PT extra
+                  per ogni Giglio fiorito; <strong>La Marmitta del Dasti (+1 PT)</strong> fa pescare
+                  1 carta e dona <strong>+1 Azione extra</strong> nel turno;{' '}
+                  <strong>La Galleria del Dasti (+3 PT)</strong> protegge le Radici dal Trapano e
+                  recupera 1 Bulbo dagli scarti. <strong>Il Trapano</strong> abbatte
+                  strutture/difese non al Silicone.
+                </li>
+                <li>
+                  <strong>Carte Ultra-Rare &amp; Token Supremo:</strong>{' '}
+                  <strong>Il Teorema di Dasti</strong> (1 su 40 pescate) ruba tutte le piante
+                  avversarie; <strong>Il Seme Eterno</strong> (1 su 100 pescate) genera un Giglio
+                  radicato (+6 PT), +3 PT bonus e fa pescare 2 carte;{' '}
+                  <strong>Il Token del Dasti</strong> (raro <strong>1 su 137 mila</strong>!) genera
+                  un Giglio al Silicone (+8 PT), +6 PT bonus, +1 Azione extra e fa pescare 2 carte.
                 </li>
               </ul>
             </section>
@@ -218,6 +231,7 @@ export const DeckGalleryModal: React.FC<{
   onClose: () => void;
 }> = ({ onSelectInspect, onClose }) => {
   const [filter, setFilter] = useState<'Tutte' | CardCategory>('Tutte');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const categories: Array<'Tutte' | CardCategory> = [
     'Tutte',
@@ -229,9 +243,18 @@ export const DeckGalleryModal: React.FC<{
     'Oggetto',
   ];
 
-  const visibleIds = ALL_CARD_IDS.filter(
-    (id) => filter === 'Tutte' || CARD_DEFINITIONS[id].category === filter
-  );
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleIds = ALL_CARD_IDS.filter((id) => {
+    const matchesCategory = filter === 'Tutte' || CARD_DEFINITIONS[id].category === filter;
+    if (!matchesCategory) return false;
+    if (!normalizedQuery) return true;
+    const def = CARD_DEFINITIONS[id];
+    return (
+      def.name.toLowerCase().includes(normalizedQuery) ||
+      def.category.toLowerCase().includes(normalizedQuery) ||
+      (id === 'galassia_bulbonica' && normalizedQuery.includes('???'))
+    );
+  });
 
   return (
     <div
@@ -260,51 +283,91 @@ export const DeckGalleryModal: React.FC<{
             </button>
           </div>
 
-          {/* Interactive filter tabs */}
-          <div className="flex items-center gap-1.5 px-5 py-2.5 bg-[#efe2c6] border-b border-[#d4be96] overflow-x-auto">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setFilter(cat)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
-                  filter === cat
-                    ? 'bg-[#3a2614] text-[#f7dca1]'
-                    : 'bg-[#e3d1ae] text-[#46321e] hover:bg-[#d8c196]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+          {/* Search bar + category tabs */}
+          <div className="px-4 sm:px-5 py-2.5 bg-[#efe2c6] border-b border-[#d4be96] space-y-2">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#7a6144] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cerca carta per nome..."
+                className="w-full min-h-[38px] pl-9 pr-8 py-1.5 rounded-lg bg-[#faf4e8] border border-[#c5ab7f] text-xs sm:text-sm text-[#2a1d12] placeholder:text-[#8c7355] focus:outline-none focus:ring-2 focus:ring-[#d99b26]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Pulisci ricerca"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6e5234] hover:text-[#2a1d12] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setFilter(cat)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    filter === cat
+                      ? 'bg-[#3a2614] text-[#f7dca1]'
+                      : 'bg-[#e3d1ae] text-[#46321e] hover:bg-[#d8c196]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="p-5 overflow-y-auto botanical-scroll grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 justify-items-center bg-[#1e2d22]/95">
-            {visibleIds.map((id) => (
-              <div key={id} className="flex flex-col items-center gap-1.5">
-                <div
-                  onClick={() => onSelectInspect(id)}
-                  className="cursor-pointer transition-transform hover:-translate-y-1"
-                >
-                  <GameCard cardId={id} variant="full" />
-                </div>
-                <span className="text-xs text-[#e5d5b5]">
-                  {id === 'seme_eterno' ? (
-                    <span className="text-[#ffe38a] font-bold">
-                      Mitica suprema · 1 su 100 pescate
-                    </span>
-                  ) : id === 'teorema_dasti' ? (
-                    <span className="text-[#a6fff1] font-semibold">
-                      Olografica rara · 1 su 40 pescate
-                    </span>
-                  ) : (
-                    <>
-                      Copie nel mazzo:{' '}
-                      <strong className="font-mono-num">{CARD_DEFINITIONS[id].copiesInDeck}</strong>
-                    </>
-                  )}
-                </span>
+            {visibleIds.length === 0 ? (
+              <div className="col-span-full py-12 text-center text-sm text-[#c7d6be]">
+                Nessuna carta trovata per «{searchQuery.trim()}».
               </div>
-            ))}
+            ) : (
+              visibleIds.map((id) => {
+                const isMystery = id === 'galassia_bulbonica';
+                return (
+                  <div key={id} className="flex flex-col items-center gap-1.5">
+                    <div
+                      onClick={() => onSelectInspect(id)}
+                      className="cursor-pointer transition-transform duration-300 hover:-translate-y-1.5"
+                    >
+                      <GameCard cardId={id} variant="full" mysteryMode={isMystery} />
+                    </div>
+                    <span className="text-xs text-[#e5d5b5]">
+                      {isMystery ? (
+                        <span className="text-[#e7a6ff] font-bold tracking-widest">???</span>
+                      ) : id === 'token_dasti' ? (
+                        <span className="text-[#7cf6ff] font-bold">
+                          Token Supremo · 1 su 137 mila
+                        </span>
+                      ) : id === 'seme_eterno' ? (
+                        <span className="text-[#ffe38a] font-bold">
+                          Mitica suprema · 1 su 100 pescate
+                        </span>
+                      ) : id === 'teorema_dasti' ? (
+                        <span className="text-[#a6fff1] font-semibold">
+                          Olografica rara · 1 su 40 pescate
+                        </span>
+                      ) : (
+                        <>
+                          Copie nel mazzo:{' '}
+                          <strong className="font-mono-num">
+                            {CARD_DEFINITIONS[id].copiesInDeck}
+                          </strong>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       </div>
@@ -355,8 +418,8 @@ export const ChoiceActionModal: React.FC<ChoiceActionModalProps> = ({
                 <h3 className="font-display font-bold text-lg">La Schiuma — Scegli Effetto</h3>
               </div>
               <p className="text-sm text-[#3b2c1d]">
-                Puoi usare La Schiuma per rimuovere un Germoglio avversario o una Membrana dal
-                campo, oppure giocarla su di te per pescare 2 carte.
+                Puoi usare La Schiuma per rimuovere un Germoglio avversario dal campo, oppure
+                giocarla su di te per pescare 2 carte.
               </p>
               <div className="flex flex-col gap-2.5">
                 <button
@@ -369,7 +432,7 @@ export const ChoiceActionModal: React.FC<ChoiceActionModalProps> = ({
                       : 'bg-[#d8cbb0] text-[#786a56] border-[#bfa984] cursor-not-allowed'
                   }`}
                 >
-                  Rimuovi un Germoglio avversario o una Membrana
+                  Rimuovi un Germoglio avversario
                   {!choice.canTargetField && ' (Nessun bersaglio valido sul campo)'}
                 </button>
                 <button
@@ -540,6 +603,7 @@ interface VictoryModalProps {
   turnNumber: number;
   opponentName?: string;
   coinReward?: MatchCoinRewardBreakdown | null;
+  isAdmin?: boolean;
   actionLabel?: string;
   onNewGame: () => void;
   onReturnMenu?: () => void;
@@ -554,6 +618,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   turnNumber,
   opponentName = 'Avversario',
   coinReward,
+  isAdmin = false,
   actionLabel = 'Nuova Partita',
   onNewGame,
   onReturnMenu,
@@ -669,7 +734,9 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
                 </div>
                 <div className="rounded-md bg-[#2a1d11] px-2.5 py-1.5 text-[#ffe08a]">
                   <div className="text-[10px] text-[#d6be8a]">Saldo Attuale</div>
-                  <div className="font-bold">{coinReward.finalBalance}</div>
+                  <div className="font-bold">
+                    {formatCoins(coinReward.finalBalance, isAdmin)}
+                  </div>
                 </div>
               </div>
               {typeof coinReward.passXpGained === 'number' && coinReward.passXpGained > 0 && (

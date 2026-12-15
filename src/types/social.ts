@@ -55,6 +55,8 @@ export interface PlayerAccount {
   pendingGifts: GiftRecord[];
   giftHistory: GiftRecord[];
   lastSeenAt: number;
+  isAdmin?: boolean;
+  redeemedCodes?: string[];
   isNpc?: boolean;
   npcStatus?: 'online' | 'in_match' | 'offline';
 }
@@ -69,6 +71,7 @@ export interface AccountSummary {
   wins: number;
   losses: number;
   lastSeenAt: number;
+  isAdmin?: boolean;
   isNpc?: boolean;
   npcStatus?: 'online' | 'in_match' | 'offline';
 }

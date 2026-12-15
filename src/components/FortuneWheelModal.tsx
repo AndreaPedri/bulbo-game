@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Check, RotateCw, Sparkles, X } from 'lucide-react';
 import {
   DEFAULT_COSMETICS,
+  formatCoins,
   formatProbabilityPercent,
   getShopItemByKey,
   getShopItemKey,
@@ -19,6 +20,7 @@ import { CoinIcon, ShopItemPreview } from './ProfileCosmetics';
 interface FortuneWheelModalProps {
   crate: MysteryCrateDefinition;
   coins: number;
+  isAdmin?: boolean;
   equipped: PlayerCosmetics;
   onPurchaseSpin: () => CrateSpinResult | null;
   onEquipPrize?: (category: NonNullable<CrateSpinResult['slice']['itemCategory']>, id: string) => void;
@@ -67,6 +69,7 @@ function describeSlicePath(
 export const FortuneWheelModal: React.FC<FortuneWheelModalProps> = ({
   crate,
   coins,
+  isAdmin = false,
   equipped,
   onPurchaseSpin,
   onEquipPrize,
@@ -98,9 +101,11 @@ export const FortuneWheelModal: React.FC<FortuneWheelModalProps> = ({
     );
   }, [sliceCount, sliceDeg]);
 
+  const canAffordSpin = isAdmin || coins >= crate.price;
+
   const startSpin = () => {
-    if (spinning || coins < crate.price) {
-      if (coins < crate.price) soundFX.play('error');
+    if (spinning || !canAffordSpin) {
+      if (!canAffordSpin) soundFX.play('error');
       return;
     }
 
@@ -200,7 +205,9 @@ export const FortuneWheelModal: React.FC<FortuneWheelModalProps> = ({
             <div className="flex items-center gap-2 shrink-0">
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2a1d11] text-[#ffe08a] border border-[#b8893f]/60">
                 <CoinIcon className="w-4 h-4" />
-                <span className="font-mono-num text-sm font-bold">{coins}</span>
+                <span className="font-mono-num text-sm font-bold">
+                  {formatCoins(coins, isAdmin)}
+                </span>
               </div>
               <button
                 type="button"
@@ -549,14 +556,14 @@ export const FortuneWheelModal: React.FC<FortuneWheelModalProps> = ({
             <div className="relative z-10 flex items-center justify-center gap-3 w-full">
               <motion.button
                 type="button"
-                disabled={spinning || coins < crate.price}
+                disabled={spinning || !canAffordSpin}
                 onClick={startSpin}
-                whileHover={!spinning && coins >= crate.price ? { scale: 1.03, y: -1 } : undefined}
-                whileTap={!spinning && coins >= crate.price ? { scale: 0.96 } : undefined}
+                whileHover={!spinning && canAffordSpin ? { scale: 1.03, y: -1 } : undefined}
+                whileTap={!spinning && canAffordSpin ? { scale: 0.96 } : undefined}
                 className={`inline-flex items-center justify-center gap-2 px-7 py-3 min-h-[46px] rounded-xl font-display font-bold text-base transition-colors ${
                   spinning
                     ? 'bg-[#364438] text-[#9eb3a0] cursor-wait'
-                    : coins >= crate.price
+                    : canAffordSpin
                     ? 'bg-[#d99b26] text-[#1c1309] hover:bg-[#ebb142] shadow-[0_8px_22px_rgba(217,155,38,0.35)] cursor-pointer'
                     : 'bg-[#33271a] text-[#8d7b63] cursor-not-allowed'
                 }`}

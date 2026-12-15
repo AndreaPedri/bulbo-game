@@ -17,7 +17,8 @@ export type FrameId =
   | 'giglio_reale'
   | 'corona_ambra'
   | 'corolla_pass'
-  | 'aura_imperiale';
+  | 'aura_imperiale'
+  | 'corona_admin';
 
 export type NameColorId =
   | 'avorio'
@@ -28,7 +29,8 @@ export type NameColorId =
   | 'corolla'
   | 'oro_solare'
   | 'smeraldo_pass'
-  | 'oro_imperiale';
+  | 'oro_imperiale'
+  | 'archive_viola';
 
 export type AvatarId =
   | 'germoglio'
@@ -39,7 +41,8 @@ export type AvatarId =
   | 'giglio_puro'
   | 'spirito_giglio'
   | 'maestro_bulbo'
-  | 'imperatore_gigli';
+  | 'imperatore_gigli'
+  | 'mario_archive';
 
 export type TableItemId =
   | 'none'
@@ -50,7 +53,8 @@ export type TableItemId =
   | 'uccellino'
   | 'farfalla'
   | 'bonsai_oro'
-  | 'fenice_botanica';
+  | 'fenice_botanica'
+  | 'sigillo_archive';
 
 export type CardBackId =
   | 'classico'
@@ -60,7 +64,8 @@ export type CardBackId =
   | 'stellato_serra'
   | 'corona_leggendaria'
   | 'verde_imperiale'
-  | 'stella_eterna';
+  | 'stella_eterna'
+  | 'galassia_admin';
 
 export type TableThemeId =
   | 'muschio_classico'
@@ -69,7 +74,8 @@ export type TableThemeId =
   | 'serra_notturna'
   | 'palazzo_oro'
   | 'serra_imperiale'
-  | 'giardino_dorato';
+  | 'giardino_dorato'
+  | 'archive_cosmo';
 
 export type ProfileTitleId =
   | 'apprendista'
@@ -80,7 +86,8 @@ export type ProfileTitleId =
   | 'custode_solstizio'
   | 'leggenda_sintonia'
   | 'custode_pass'
-  | 'sovrano_serra';
+  | 'sovrano_serra'
+  | 'admin_archive';
 
 export interface PlayerCosmetics {
   frameId: FrameId;
@@ -113,6 +120,7 @@ export interface ShopItem {
   dailyPool?: boolean;
   crateOnly?: boolean;
   passOnly?: boolean;
+  adminOnly?: boolean;
 }
 
 export const SHOP_FRAMES: Array<ShopItem & { id: FrameId }> = [
@@ -187,6 +195,15 @@ export const SHOP_FRAMES: Array<ShopItem & { id: FrameId }> = [
     price: 0,
     rarity: 'Leggendario',
     passOnly: true,
+  },
+  {
+    id: 'corona_admin',
+    category: 'frame',
+    name: 'Sigillo Archive',
+    description: 'Cornice cremisi, viola e oro esclusiva degli Admin.',
+    price: 0,
+    rarity: 'Leggendario',
+    adminOnly: true,
   },
 ];
 
@@ -281,6 +298,16 @@ export const SHOP_NAME_COLORS: Array<ShopItem & { id: NameColorId; hex: string }
     hex: '#ffe97d',
     passOnly: true,
   },
+  {
+    id: 'archive_viola',
+    category: 'nameColor',
+    name: 'Luce Archive',
+    description: 'Bagliore viola-cremisi esclusivo dell’account Admin.',
+    price: 0,
+    rarity: 'Leggendario',
+    hex: '#e7a6ff',
+    adminOnly: true,
+  },
 ];
 
 export const SHOP_AVATARS: Array<ShopItem & { id: AvatarId }> = [
@@ -365,6 +392,15 @@ export const SHOP_AVATARS: Array<ShopItem & { id: AvatarId }> = [
     rarity: 'Leggendario',
     passOnly: true,
   },
+  {
+    id: 'mario_archive',
+    category: 'avatar',
+    name: 'Mario Archive',
+    description: 'Forma risvegliata esclusiva dell’account Admin.',
+    price: 0,
+    rarity: 'Leggendario',
+    adminOnly: true,
+  },
 ];
 
 export const SHOP_TABLE_ITEMS: Array<ShopItem & { id: TableItemId }> = [
@@ -448,6 +484,15 @@ export const SHOP_TABLE_ITEMS: Array<ShopItem & { id: TableItemId }> = [
     rarity: 'Leggendario',
     passOnly: true,
   },
+  {
+    id: 'sigillo_archive',
+    category: 'tableItem',
+    name: 'Cristallo Archive',
+    description: 'Reliquia cosmica fluttuante esclusiva Admin.',
+    price: 0,
+    rarity: 'Leggendario',
+    adminOnly: true,
+  },
 ];
 
 export const SHOP_CARD_BACKS: Array<ShopItem & { id: CardBackId }> = [
@@ -523,6 +568,15 @@ export const SHOP_CARD_BACKS: Array<ShopItem & { id: CardBackId }> = [
     rarity: 'Leggendario',
     passOnly: true,
   },
+  {
+    id: 'galassia_admin',
+    category: 'cardBack',
+    name: 'Galassia Archive',
+    description: 'Dorso cosmico viola e oro esclusivo Admin.',
+    price: 0,
+    rarity: 'Leggendario',
+    adminOnly: true,
+  },
 ];
 
 export const SHOP_TABLE_THEMES: Array<ShopItem & { id: TableThemeId }> = [
@@ -588,6 +642,15 @@ export const SHOP_TABLE_THEMES: Array<ShopItem & { id: TableThemeId }> = [
     price: 0,
     rarity: 'Leggendario',
     passOnly: true,
+  },
+  {
+    id: 'archive_cosmo',
+    category: 'tableTheme',
+    name: 'Nebulosa Archive',
+    description: 'Tavolo cosmico cremisi-viola esclusivo Admin.',
+    price: 0,
+    rarity: 'Leggendario',
+    adminOnly: true,
   },
 ];
 
@@ -674,6 +737,15 @@ export const SHOP_TITLES: Array<ShopItem & { id: ProfileTitleId }> = [
     rarity: 'Leggendario',
     passOnly: true,
   },
+  {
+    id: 'admin_archive',
+    category: 'title',
+    name: 'Admin · Archive',
+    description: 'Sigillo supremo esclusivo dell’account Admin.',
+    price: 0,
+    rarity: 'Leggendario',
+    adminOnly: true,
+  },
 ];
 
 export const ALL_SHOP_ITEMS: ShopItem[] = [
@@ -687,8 +759,16 @@ export const ALL_SHOP_ITEMS: ShopItem[] = [
 ];
 
 export const BASE_CATALOG_ITEMS: ShopItem[] = ALL_SHOP_ITEMS.filter(
-  (item) => !item.crateOnly && !item.passOnly
+  (item) => !item.crateOnly && !item.passOnly && !item.adminOnly
 );
+
+export const ADMIN_EXCLUSIVE_ITEMS: ShopItem[] = ALL_SHOP_ITEMS.filter(
+  (item) => Boolean(item.adminOnly)
+);
+
+export function formatCoins(coins: number, isAdmin?: boolean): string {
+  return isAdmin ? '∞' : String(coins);
+}
 
 export function getShopItemByKey(key: string): ShopItem | undefined {
   const [category, id] = key.split(':');
@@ -812,9 +892,11 @@ export function getDailyShopOffers(now = new Date()): {
   offers: DailyOfferItem[];
 } {
   const dateKey = getDailyDateKey(now);
-  const exclusivePool = ALL_SHOP_ITEMS.filter((i) => i.crateOnly && !i.passOnly);
+  const exclusivePool = ALL_SHOP_ITEMS.filter(
+    (i) => i.crateOnly && !i.passOnly && !i.adminOnly
+  );
   const regularPool = ALL_SHOP_ITEMS.filter(
-    (i) => i.dailyPool && !i.crateOnly && !i.passOnly && i.price > 0
+    (i) => i.dailyPool && !i.crateOnly && !i.passOnly && !i.adminOnly && i.price > 0
   );
 
   const seed = hashSeed(`bulbi_daily_${dateKey}`);
@@ -1136,8 +1218,6 @@ export function getActionCoinReward(
       return 15;
     case 'radice':
       return 25;
-    case 'membrana':
-      return 25;
     case 'cartongesso':
       return 35;
     case 'silicone':
@@ -1184,6 +1264,18 @@ export function getActionCoinReward(
       return 45;
     case 'seme_eterno':
       return 220;
+    case 'bulbo_inutile':
+      return 0;
+    case 'galassia_bulbonica':
+      return 500;
+    case 'pedana_dasti':
+      return 45;
+    case 'marmitta_dasti':
+      return 55;
+    case 'galleria_dasti':
+      return 55;
+    case 'token_dasti':
+      return 350;
   }
 }
 

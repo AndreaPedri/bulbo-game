@@ -16,6 +16,7 @@ import {
   resolvePlayMarioSimple,
   resolvePlayMarioWithDiscard,
   resolveSchiumaDraw,
+  triggerAdminTroll,
 } from './gameEngine.ts';
 
 export const MAX_WS_PAYLOAD_BYTES = 64 * 1024;
@@ -26,6 +27,7 @@ export interface ClientProfileMeta {
   name: string;
   bio: string;
   profile: PlayerCosmetics;
+  isAdmin?: boolean;
   matchId: string | null;
 }
 
@@ -78,6 +80,24 @@ export function projectStateForSeat(
     projectedWinner = state.winner === 'player' ? 'ai' : 'player';
   }
 
+  const projectedTrollEvent = state.trollEvent
+    ? {
+        id: state.trollEvent.id,
+        by: !isP1
+          ? ((state.trollEvent.by === 'player' ? 'ai' : 'player') as TurnOwner)
+          : state.trollEvent.by,
+      }
+    : undefined;
+
+  const projectedGalassiaWinEvent = state.galassiaWinEvent
+    ? {
+        id: state.galassiaWinEvent.id,
+        winner: !isP1
+          ? ((state.galassiaWinEvent.winner === 'player' ? 'ai' : 'player') as TurnOwner)
+          : state.galassiaWinEvent.winner,
+      }
+    : undefined;
+
   return {
     ...state,
     currentTurn: myTurn ? 'player' : 'ai',
@@ -96,6 +116,8 @@ export function projectStateForSeat(
     pendingTargeting: myTurn ? state.pendingTargeting : null,
     pendingChoice: myTurn ? state.pendingChoice : null,
     winner: projectedWinner,
+    trollEvent: projectedTrollEvent,
+    galassiaWinEvent: projectedGalassiaWinEvent,
     lastEventBanner: null,
   };
 }
@@ -103,9 +125,21 @@ export function projectStateForSeat(
 export function applyAuthoritativeMatchAction(
   currentState: GameState,
   actor: TurnOwner,
-  msg: ClientWsMessage
+  msg: ClientWsMessage,
+  options?: { actorIsAdmin?: boolean }
 ): { nextState: GameState; handled: boolean } {
-  if (currentState.status !== 'PLAYING' || currentState.currentTurn !== actor) {
+  if (currentState.status !== 'PLAYING') {
+    return { nextState: currentState, handled: false };
+  }
+
+  if (msg.type === 'mp:admin_troll') {
+    if (!options?.actorIsAdmin) {
+      return { nextState: currentState, handled: false };
+    }
+    return { nextState: triggerAdminTroll(currentState, actor), handled: true };
+  }
+
+  if (currentState.currentTurn !== actor) {
     return { nextState: currentState, handled: false };
   }
 
@@ -149,7 +183,9 @@ export function applyAuthoritativeMatchAction(
         msg.structureKind === 'cartongesso' ||
         msg.structureKind === 'edificio' ||
         msg.structureKind === 'placca' ||
-        msg.structureKind === 'plug'
+        msg.structureKind === 'plug' ||
+        msg.structureKind === 'pedana' ||
+        msg.structureKind === 'galleria'
       ) {
         nextState = applyTargetStructureForActor(currentState, actor, msg.structureKind);
       }
@@ -177,7 +213,7 @@ export function applyAuthoritativeMatchAction(
         currentState.pendingChoice?.type === 'SCHIUMA_CHOICE' &&
         currentState.pendingChoice.handCardUid === msg.handCardUid
       ) {
-        const { validSproutPlantIds, validMembranePlantIds } = getSchiumaTargets(
+        const { validSproutPlantIds } = getSchiumaTargets(
           currentState,
           actor
         );
@@ -188,7 +224,6 @@ export function applyAuthoritativeMatchAction(
             type: 'SCHIUMA_TARGET',
             handCardUid: msg.handCardUid,
             validSproutPlantIds,
-            validMembranePlantIds,
           },
         };
       }
@@ -214,7 +249,7 @@ export function applyAuthoritativeMatchAction(
       } else {
         const selfState = actor === 'player' ? currentState.player : currentState.ai;
         const validOwnPlantIds = selfState.plants
-          .filter((p) => !p.sproutCard && !p.membraneCard)
+          .filter((p) => !p.sproutCard)
           .map((p) => p.id);
         if (validOwnPlantIds.length === 1) {
           nextState = resolvePlayMarioWithDiscard(

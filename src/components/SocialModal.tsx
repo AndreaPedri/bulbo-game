@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_COSMETICS,
+  formatCoins,
   getNameColorHex,
   getShopItemByKey,
   getTitleLabel,
@@ -25,11 +26,12 @@ import type {
   FriendRequestRecord,
 } from '../types/social';
 import { soundFX } from '../utils/sound';
-import { CoinIcon, ProfileAvatar, ShopItemPreview } from './ProfileCosmetics';
+import { AdminBadgeIcon, CoinIcon, ProfileAvatar, ShopItemPreview } from './ProfileCosmetics';
 
 interface SocialModalProps {
   activeUsername: string;
   coins: number;
+  isAdmin?: boolean;
   unlockedKeys: string[];
   friends: string[];
   incomingRequests: FriendRequestRecord[];
@@ -55,6 +57,7 @@ interface SocialModalProps {
 export const SocialModal: React.FC<SocialModalProps> = ({
   activeUsername,
   coins,
+  isAdmin = false,
   unlockedKeys,
   friends,
   incomingRequests,
@@ -91,7 +94,7 @@ export const SocialModal: React.FC<SocialModalProps> = ({
   const giftableItems = useMemo<ShopItem[]>(() => {
     return unlockedKeys
       .map((k) => getShopItemByKey(k))
-      .filter((item): item is ShopItem => Boolean(item && item.price > 0));
+      .filter((item): item is ShopItem => Boolean(item && item.price > 0 && !item.adminOnly));
   }, [unlockedKeys]);
 
   useEffect(() => {
@@ -115,6 +118,7 @@ export const SocialModal: React.FC<SocialModalProps> = ({
         return {
           username: online.name,
           equipped: online.profile ?? DEFAULT_COSMETICS,
+          isAdmin: Boolean(online.isAdmin),
           statusLabel: online.status === 'busy' ? 'In partita' : 'Online',
           statusTone: online.status === 'busy' ? 'busy' : 'online',
         };
@@ -122,6 +126,7 @@ export const SocialModal: React.FC<SocialModalProps> = ({
       return {
         username: uname,
         equipped: DEFAULT_COSMETICS,
+        isAdmin: false,
         statusLabel: 'Offline',
         statusTone: 'offline',
       };
@@ -333,6 +338,7 @@ export const SocialModal: React.FC<SocialModalProps> = ({
                               >
                                 {fr.username}
                               </span>
+                              {fr.isAdmin && <AdminBadgeIcon className="w-3.5 h-3.5" />}
                               <span className="text-[11px] text-[#a9bfa3]">
                                 · {fr.statusLabel}
                               </span>
@@ -500,6 +506,7 @@ export const SocialModal: React.FC<SocialModalProps> = ({
                                   >
                                     {player.name}
                                   </span>
+                                  {player.isAdmin && <AdminBadgeIcon className="w-3.5 h-3.5" />}
                                   <span className="text-[11px] text-[#9eb897]">
                                     · {player.status === 'busy' ? 'In partita' : 'Online'}
                                   </span>
@@ -593,7 +600,7 @@ export const SocialModal: React.FC<SocialModalProps> = ({
                           </span>
                           <span className="inline-flex items-center gap-1 text-xs font-mono-num font-bold text-[#6e4716]">
                             <CoinIcon className="w-3.5 h-3.5" />
-                            {coins}
+                            {formatCoins(coins, isAdmin)}
                           </span>
                         </div>
 
@@ -624,24 +631,27 @@ export const SocialModal: React.FC<SocialModalProps> = ({
 
                         {giftMode === 'coins' ? (
                           <div className="grid grid-cols-3 gap-2">
-                            {([100, 250, 500] as const).map((amt) => (
-                              <button
-                                key={amt}
-                                type="button"
-                                disabled={coins < amt}
-                                onClick={() => setCoinPack(amt)}
-                                className={`min-h-[42px] py-2 rounded-lg border text-xs font-mono-num font-bold flex items-center justify-center gap-1 cursor-pointer ${
-                                  coinPack === amt
-                                    ? 'bg-[#2c4e34] text-[#faf5e6] border-[#78a363]'
-                                    : coins < amt
-                                    ? 'bg-[#e3d6bc] text-[#9c8c73] border-[#cbb48c] cursor-not-allowed'
-                                    : 'bg-[#faf4e8] text-[#3a2614] border-[#b89b6c]'
-                                }`}
-                              >
-                                <CoinIcon className="w-3.5 h-3.5" />
-                                {amt}
-                              </button>
-                            ))}
+                            {([100, 250, 500] as const).map((amt) => {
+                              const cantAfford = !isAdmin && coins < amt;
+                              return (
+                                <button
+                                  key={amt}
+                                  type="button"
+                                  disabled={cantAfford}
+                                  onClick={() => setCoinPack(amt)}
+                                  className={`min-h-[42px] py-2 rounded-lg border text-xs font-mono-num font-bold flex items-center justify-center gap-1 cursor-pointer ${
+                                    coinPack === amt
+                                      ? 'bg-[#2c4e34] text-[#faf5e6] border-[#78a363]'
+                                      : cantAfford
+                                      ? 'bg-[#e3d6bc] text-[#9c8c73] border-[#cbb48c] cursor-not-allowed'
+                                      : 'bg-[#faf4e8] text-[#3a2614] border-[#b89b6c]'
+                                  }`}
+                                >
+                                  <CoinIcon className="w-3.5 h-3.5" />
+                                  {amt}
+                                </button>
+                              );
+                            })}
                           </div>
                         ) : giftableItems.length === 0 ? (
                           <p className="text-xs text-[#69523b]">
@@ -687,7 +697,7 @@ export const SocialModal: React.FC<SocialModalProps> = ({
                         <button
                           type="submit"
                           disabled={
-                            (giftMode === 'coins' && coins < coinPack) ||
+                            (giftMode === 'coins' && !isAdmin && coins < coinPack) ||
                             (giftMode === 'item' && giftableItems.length === 0)
                           }
                           className="w-full min-h-[44px] py-2 rounded-lg bg-[#d99b26] text-[#1c1309] font-display font-bold text-xs hover:bg-[#ebb142] disabled:opacity-45 cursor-pointer"

@@ -48,7 +48,7 @@ export const CARD_DEFINITIONS: Record<CardId, CardDefinition> = {
     rarity: 'Comune',
     effectTitle: 'Slancio verso il Sole',
     ruleText:
-      'Si gioca sopra un tuo Bulbo in campo privo di Membrana. Fa crescere la pianta verso la fioritura e aggiunge +2 Punti Sintonia.',
+      'Si gioca sopra un tuo Bulbo in campo. Fa crescere la pianta verso la fioritura e aggiunge +2 Punti Sintonia.',
     shortHint: 'Cresce sopra un tuo Bulbo (+2 PT).',
     flavorText:
       '«Due foglioline tenere bastano a rompere la quiete del muschio.»',
@@ -64,7 +64,7 @@ export const CARD_DEFINITIONS: Record<CardId, CardDefinition> = {
     rarity: 'Raro',
     effectTitle: 'Corona di Sintonia',
     ruleText:
-      'Si gioca sopra un tuo Germoglio privo di Membrana. Completa la pianta: vale 5 Punti Sintonia totali e ti fa pescare 1 carta extra.',
+      'Si gioca sopra un tuo Germoglio. Completa la pianta: vale 5 Punti Sintonia totali e ti fa pescare 1 carta extra.',
     shortHint: 'Completa la pianta (5 PT tot.) e pesca 1 carta.',
     flavorText:
       '«Quando il calice d’avorio si apre, l’intera serra trattiene il respiro.»',
@@ -81,27 +81,11 @@ export const CARD_DEFINITIONS: Record<CardId, CardDefinition> = {
     rarity: 'Comune',
     effectTitle: 'Onda Purificatrice',
     ruleText:
-      'Scegli: rimuovi e scarta un Germoglio avversario o una Membrana dal tavolo, oppure giocala su di te per pescare 2 carte. Vietata se è attivo Il Piano Dastyano.',
-    shortHint: 'Scarta Germoglio/Membrana o pesca 2 carte.',
+      'Scegli: rimuovi e scarta un Germoglio avversario dal tavolo, oppure giocala su di te per pescare 2 carte. Vietata se è attivo Il Piano Dastyano.',
+    shortHint: 'Scarta un Germoglio nemico o pesca 2 carte.',
     flavorText:
-      '«Bolle leggere come vetro soffiato sciolgono ogni sigillo troppo rigido.»',
+      '«Bolle leggere come vetro soffiato sciolgono ogni crescita non protetta.»',
     copiesInDeck: 5,
-  },
-  membrana: {
-    id: 'membrana',
-    code: '06/54',
-    name: 'La Membrana',
-    category: 'Elemento',
-    subtype: 'Difesa · Velo Botanico',
-    badgeText: 'Scudo',
-    rarity: 'Non Comune',
-    effectTitle: 'Guscio di Quiete',
-    ruleText:
-      'Si applica a una pianta in gioco: finché è attiva, non può essere colpita da carte avversarie, ma non può crescere finché non viene rimossa.',
-    shortHint: 'Protegge una pianta ma ne blocca la crescita.',
-    flavorText:
-      '«Una cupola di rugiada sospesa custodisce la linfa, fermando il tempo.»',
-    copiesInDeck: 4,
   },
   piano_dastyano: {
     id: 'piano_dastyano',
@@ -275,7 +259,7 @@ export const CARD_DEFINITIONS: Record<CardId, CardDefinition> = {
     rarity: 'Raro',
     effectTitle: 'Breccia Netta',
     ruleText:
-      'Distrugge e scarta una struttura avversaria (Cartongesso, Edificio, Placca o Plug) oppure rimuove una Radice, Crosta, Membrana o Germoglio non sigillato dal Silicone.',
+      'Distrugge e scarta una struttura avversaria (Cartongesso, Edificio, Placca, Plug, Pedana o Galleria) oppure rimuove una Radice, Crosta o Germoglio non sigillato dal Silicone.',
     shortHint: 'Fora strutture o protezioni avversarie.',
     flavorText: '«Nessun muro resiste quando serve far passare nuova luce.»',
     copiesInDeck: 2,
@@ -290,8 +274,8 @@ export const CARD_DEFINITIONS: Record<CardId, CardDefinition> = {
     rarity: 'Raro',
     effectTitle: 'Dimora Stabile',
     ruleText:
-      'Richiede almeno 1 pianta nel tuo giardino. Vale +3 PT e protegge tutte le tue piante da La Schiuma e da La Membrana avversaria (vulnerabile a Il Trapano).',
-    shortHint: 'Richiede 1 pianta: +3 PT e riparo da Schiuma e Membrana.',
+      'Richiede almeno 1 pianta nel tuo giardino. Vale +3 PT e protegge tutte le tue piante da La Schiuma avversaria (vulnerabile a Il Trapano).',
+    shortHint: 'Richiede 1 pianta: +3 PT e riparo da La Schiuma.',
     flavorText: '«Mura solide dove i gigli sbocciano al riparo dal vento.»',
     copiesInDeck: 2,
   },
@@ -305,7 +289,7 @@ export const CARD_DEFINITIONS: Record<CardId, CardDefinition> = {
     rarity: 'Comune',
     effectTitle: 'Sigillo Totale',
     ruleText:
-      'Applicalo su una tua pianta: aggiunge +2 PT, scioglie eventuale Membrana e la rende immune a Schiuma, Cadei, Bilancia, Membrana, Raggio e Trapano.',
+      'Applicalo su una tua pianta: aggiunge +2 PT e la rende immune a Schiuma, Cadei, Bilancia, Raggio e Trapano.',
     shortHint: '+2 PT e sigillo totale su una tua pianta.',
     flavorText: '«Chiude ogni fessura e custodisce il germoglio per sempre.»',
     copiesInDeck: 2,
@@ -336,7 +320,7 @@ export const CARD_DEFINITIONS: Record<CardId, CardDefinition> = {
     rarity: 'Non Comune',
     effectTitle: 'Vampata Botanica',
     ruleText:
-      'Colpisce una pianta avversaria non protetta (no Radice, Crosta, Membrana, Silicone o Placca): ne brucia Germoglio e Giglio (o il Bulbo se è nudo) e guadagni +1 PT.',
+      'Colpisce una pianta avversaria non protetta (no Radice, Crosta, Silicone o Placca): ne brucia Germoglio e Giglio (o il Bulbo se è nudo) e guadagni +1 PT.',
     shortHint: 'Brucia crescita nemica non protetta (+1 PT).',
     flavorText: '«Troppa luce in un solo punto trasforma il rigoglio in cenere dorata.»',
     copiesInDeck: 2,
@@ -387,6 +371,102 @@ export const CARD_DEFINITIONS: Record<CardId, CardDefinition> = {
       '«Custodito nel cuore d’ambra della serra: dove cade, la terra fiorisce all’istante.»',
     copiesInDeck: 0,
   },
+  bulbo_inutile: {
+    id: 'bulbo_inutile',
+    code: '00/25',
+    name: 'Il Bulbo Inutile',
+    category: 'Ciclo del Bulbo',
+    subtype: 'Bulbo Prosciugato',
+    badgeText: '0 PT',
+    rarity: 'Comune',
+    effectTitle: 'Inutilità Totale',
+    ruleText:
+      'Non fa assolutamente nulla e non può essere giocato. Resta in mano finché non viene scartato.',
+    shortHint: 'Non fa assolutamente nulla.',
+    flavorText:
+      '«Quando Mario si trasforma in Archive, i bulbi avversari perdono ogni scintilla.»',
+    copiesInDeck: 0,
+  },
+  galassia_bulbonica: {
+    id: 'galassia_bulbonica',
+    code: '30/30',
+    name: 'La Galassia Bulbonica',
+    category: 'Ambiente',
+    subtype: 'Mitica Suprema · Galassia',
+    badgeText: 'VINCI',
+    rarity: 'Mitico',
+    effectTitle: 'Ascensione Galattica',
+    ruleText:
+      'La carta più rara dell’intero gioco: piazzandola trasformi tutta la serra nella Galassia Bulbonica e vinci immediatamente la partita!',
+    shortHint: 'Piazzandola vinci immediatamente la partita!',
+    flavorText:
+      '«Oltre la terra e le stelle sboccia l’infinita Galassia Bulbonica.»',
+    copiesInDeck: 0,
+  },
+  pedana_dasti: {
+    id: 'pedana_dasti',
+    code: '26/30',
+    name: 'La Pedana del Dasti',
+    category: 'Oggetto',
+    subtype: 'Base Rialzata',
+    badgeText: '+2 PT',
+    rarity: 'Non Comune',
+    effectTitle: 'Palco di Sintonia',
+    ruleText:
+      'Resta davanti al tuo giardino: vale +2 PT e ogni tuo Giglio fiorito ottiene +1 PT bonus finché è in campo (vulnerabile a Il Trapano).',
+    shortHint: '+2 PT davanti al giardino e +1 PT extra per ogni Giglio.',
+    flavorText:
+      '«Sollevati di un palmo verso il vetro, i gigli catturano l’ultimo raggio d’ambra.»',
+    copiesInDeck: 2,
+  },
+  marmitta_dasti: {
+    id: 'marmitta_dasti',
+    code: '27/30',
+    name: 'La Marmitta del Dasti',
+    category: 'Oggetto',
+    subtype: 'Scarico Turbo',
+    badgeText: '+1 Azione',
+    rarity: 'Raro',
+    effectTitle: 'Spinta Botanica',
+    ruleText:
+      'Accende il turbo nella serra: guadagni +1 PT bonus immediato, peschi 1 carta dal mazzo e ottieni +1 Azione extra in questo turno!',
+    shortHint: '+1 PT bonus, pesca 1 carta e +1 Azione extra!',
+    flavorText:
+      '«Un soffio dorato di linfa compressa accelera ogni fioritura del giardino.»',
+    copiesInDeck: 2,
+  },
+  galleria_dasti: {
+    id: 'galleria_dasti',
+    code: '28/30',
+    name: 'La Galleria del Dasti',
+    category: 'Ambiente',
+    subtype: 'Tunnel Sotterraneo',
+    badgeText: '+3 PT',
+    rarity: 'Raro',
+    effectTitle: 'Passaggio delle Radici',
+    ruleText:
+      'Resta davanti al tuo giardino: vale +3 PT, protegge le tue Radici da Il Trapano e recupera 1 Bulbo dagli scarti mettendolo subito in campo (se presente).',
+    shortHint: '+3 PT, protegge le Radici e recupera 1 Bulbo dagli scarti.',
+    flavorText:
+      '«Sotto le aiuole corre un corridoio segreto dove nessun bulbo va mai perduto.»',
+    copiesInDeck: 2,
+  },
+  token_dasti: {
+    id: 'token_dasti',
+    code: '29/30',
+    name: 'Il Token del Dasti',
+    category: 'Oggetto',
+    subtype: 'Token Supremo · 1 su 137 mila',
+    badgeText: 'TOKEN',
+    rarity: 'Mitico',
+    effectTitle: 'Medaglione della Vittoria',
+    ruleText:
+      'Raro 1 su 137 mila! La reliquia trovabile più rara del gioco: dona +6 PT bonus immediati, crea un Giglio radicato e sigillato dal Silicone (+8 PT), +1 Azione extra e pesca 2 carte!',
+    shortHint: 'Raro 1 su 137 mila: +6 PT, Giglio Sigillato (+8 PT), +1 Azione e pesca 2!',
+    flavorText:
+      '«Forgiato come un leggendario medaglione d’oro e smeraldo: chi lo trova in partita riscrive il destino.»',
+    copiesInDeck: 0,
+  },
 };
 
 export const ALL_CARD_IDS: CardId[] = [
@@ -395,7 +475,6 @@ export const ALL_CARD_IDS: CardId[] = [
   'germoglio',
   'giglio',
   'schiuma',
-  'membrana',
   'piano_dastyano',
   'mario',
   'dasti',
@@ -414,10 +493,16 @@ export const ALL_CARD_IDS: CardId[] = [
   'crosta',
   'plug',
   'seme_eterno',
+  'pedana_dasti',
+  'marmitta_dasti',
+  'galleria_dasti',
+  'token_dasti',
+  'galassia_bulbonica',
 ];
 
 export const TEOREMA_DASTI_DRAW_PROBABILITY = 1 / 40;
 export const SEME_ETERNO_DRAW_PROBABILITY = 1 / 100;
+export const TOKEN_DASTI_DRAW_PROBABILITY = 1 / 237;
 
 export const TOTAL_DECK_CARDS: number = ALL_CARD_IDS.reduce(
   (sum, id) => sum + CARD_DEFINITIONS[id].copiesInDeck,

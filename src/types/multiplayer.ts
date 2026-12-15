@@ -7,6 +7,7 @@ export interface OnlinePlayer {
   bio?: string;
   status: 'available' | 'busy';
   profile?: PlayerCosmetics;
+  isAdmin?: boolean;
 }
 
 export interface IncomingChallenge {
@@ -15,6 +16,7 @@ export interface IncomingChallenge {
   fromName: string;
   fromBio?: string;
   fromProfile?: PlayerCosmetics;
+  fromIsAdmin?: boolean;
 }
 
 export interface SentChallenge {
@@ -29,14 +31,15 @@ export interface MultiplayerMatchPayload {
   opponentName: string;
   opponentBio?: string;
   opponentProfile?: PlayerCosmetics;
+  opponentIsAdmin?: boolean;
   state: GameState;
 }
 
 export type ClientWsMessage =
   | { type: 'presence:ping' }
-  | { type: 'presence:join'; name?: string; bio?: string; profile?: PlayerCosmetics }
+  | { type: 'presence:join'; name?: string; bio?: string; profile?: PlayerCosmetics; isAdmin?: boolean }
   | { type: 'presence:rename'; name: string }
-  | { type: 'presence:profile'; profile: PlayerCosmetics; bio?: string }
+  | { type: 'presence:profile'; profile: PlayerCosmetics; bio?: string; isAdmin?: boolean }
   | { type: 'challenge:send'; toId: string }
   | { type: 'challenge:cancel'; challengeId: string }
   | { type: 'challenge:respond'; challengeId: string; accept: boolean }
@@ -71,7 +74,8 @@ export type ClientWsMessage =
     }
   | { type: 'mp:bilancia_equalize'; handCardUid: string }
   | { type: 'mp:bilancia_swap_mode'; handCardUid: string }
-  | { type: 'mp:cadei_dasti_plant'; handCardUid: string; plantId: string };
+  | { type: 'mp:cadei_dasti_plant'; handCardUid: string; plantId: string }
+  | { type: 'mp:admin_troll' };
 
 export type ServerWsMessage =
   | { type: 'presence:pong' }

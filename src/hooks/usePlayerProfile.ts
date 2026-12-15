@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ADMIN_EXCLUSIVE_ITEMS,
   ALL_SHOP_ITEMS,
   BULBO_PASS_MAX_LEVEL,
   BULBO_PASS_PRICE,
@@ -42,6 +43,7 @@ const ACCOUNTS_STORAGE_KEY = 'bulbi_accounts_v2';
 const LEGACY_PROFILE_KEY = 'bulbi_profile_v1';
 const LEGACY_NAME_KEY = 'bulbi_player_name';
 const INITIAL_COINS = 600;
+const ADMIN_COINS_RESERVE = 9999999;
 const LEGACY_NPC_USERNAMES = new Set(['dastimaestro', 'mariocustode', 'francycadei']);
 
 interface AccountsStore {
@@ -165,6 +167,8 @@ function createFreshAccount(params: {
     pendingGifts: [],
     giftHistory: [],
     lastSeenAt: Date.now(),
+    isAdmin: false,
+    redeemedCodes: [],
   };
 }
 
@@ -226,6 +230,10 @@ function loadInitialStore(): AccountsStore {
             pendingGifts: Array.isArray(acc.pendingGifts) ? acc.pendingGifts : [],
             giftHistory: Array.isArray(acc.giftHistory) ? acc.giftHistory : [],
             lastSeenAt: typeof acc.lastSeenAt === 'number' ? acc.lastSeenAt : now,
+            isAdmin: Boolean(acc.isAdmin),
+            redeemedCodes: Array.isArray(acc.redeemedCodes)
+              ? acc.redeemedCodes.filter((c): c is string => typeof c === 'string')
+              : [],
           };
         }
       }
@@ -375,6 +383,7 @@ export function usePlayerProfile() {
       wins: first.wins,
       losses: first.losses,
       lastSeenAt: first.lastSeenAt,
+      isAdmin: Boolean(first.isAdmin),
     };
   }, [store.accounts]);
 
@@ -463,7 +472,9 @@ export function usePlayerProfile() {
         const curr = prev.accounts[prev.activeAccountId];
         if (!curr) return prev;
         balanceBeforeEnd = curr.coins;
-        finalBalance = Math.max(0, curr.coins + outcomeDelta);
+        finalBalance = curr.isAdmin
+          ? Math.max(curr.coins, ADMIN_COINS_RESERVE)
+          : Math.max(0, curr.coins + outcomeDelta);
 
         const maxXp = BULBO_PASS_MAX_LEVEL * BULBO_PASS_XP_PER_LEVEL;
         const prevPass = curr.bulboPass ?? { xp: 0, unlocked: false, claimedLevels: [] };
@@ -567,11 +578,15 @@ export function usePlayerProfile() {
         if (!curr) return prev;
 
         const key = getShopItemKey(category, id);
+        if (item.adminOnly && !curr.isAdmin) {
+          success = false;
+          return prev;
+        }
         if (curr.unlockedKeys.includes(key)) {
           success = true;
           return prev;
         }
-        if (curr.coins < effectivePrice) {
+        if (!curr.isAdmin && curr.coins < effectivePrice) {
           success = false;
           return prev;
         }
@@ -592,7 +607,9 @@ export function usePlayerProfile() {
             ...prev.accounts,
             [curr.id]: {
               ...curr,
-              coins: curr.coins - effectivePrice,
+              coins: curr.isAdmin
+                ? Math.max(curr.coins, ADMIN_COINS_RESERVE)
+                : curr.coins - effectivePrice,
               unlockedKeys: [...curr.unlockedKeys, key],
               equipped: nextEquipped,
               lastSeenAt: Date.now(),
@@ -613,11 +630,13 @@ export function usePlayerProfile() {
     setStore((prev) => {
       if (!prev.activeAccountId) return prev;
       const curr = prev.accounts[prev.activeAccountId];
-      if (!curr || curr.coins < crate.price) return prev;
+      if (!curr || (!curr.isAdmin && curr.coins < crate.price)) return prev;
 
       const sliceIndex = pickWeightedSliceIndex(crate.slices);
       const slice = crate.slices[sliceIndex];
-      let nextCoins = curr.coins - crate.price;
+      let nextCoins = curr.isAdmin
+        ? Math.max(curr.coins, ADMIN_COINS_RESERVE)
+        : curr.coins - crate.price;
       let nextUnlocked = [...curr.unlockedKeys];
       let unlockedNew = false;
       let coinsAwarded = 0;
@@ -689,7 +708,7 @@ export function usePlayerProfile() {
         return prev;
       }
 
-      if (curr.coins < BULBO_PASS_PRICE) {
+      if (!curr.isAdmin && curr.coins < BULBO_PASS_PRICE) {
         summary = {
           ok: false,
           error: `Servono ${BULBO_PASS_PRICE} Semi d’Oro per sbloccare il Pass.`,
@@ -701,7 +720,9 @@ export function usePlayerProfile() {
       }
 
       const reachedLevel = getBulboPassLevel(passState.xp);
-      let nextCoins = curr.coins - BULBO_PASS_PRICE;
+      let nextCoins = curr.isAdmin
+        ? Math.max(curr.coins, ADMIN_COINS_RESERVE)
+        : curr.coins - BULBO_PASS_PRICE;
       const nextUnlocked = new Set(curr.unlockedKeys);
       const nextClaimed = new Set(passState.claimedLevels);
       const newlyUnlockedTiers: BulboPassTier[] = [];
@@ -1243,11 +1264,13 @@ export function usePlayerProfile() {
 
         if (params.giftType === 'coins') {
           const amt = Math.floor(params.coinsAmount ?? 0);
-          if (amt <= 0 || me.coins < amt) {
+          if (amt <= 0 || (!me.isAdmin && me.coins < amt)) {
             outcome = { ok: false, error: 'Semi d’Oro insufficienti per questo regalo.' };
             return prev;
           }
-          nextCoins -= amt;
+          if (!me.isAdmin) {
+            nextCoins -= amt;
+          }
         } else {
           if (!params.itemCategory || !params.itemId) {
             outcome = { ok: false, error: 'Seleziona un oggetto valido.' };
@@ -1498,9 +1521,108 @@ export function usePlayerProfile() {
     return count;
   }, [bulboPass]);
 
+  const redeemSecretCode = useCallback(
+    (
+      rawCode: string
+    ): { ok: boolean; code?: 'bulbo' | 'admin67'; error?: string } => {
+      const normalized = rawCode.trim().toLowerCase();
+      if (!normalized) {
+        return { ok: false, error: 'Inserisci un codice segreto.' };
+      }
+
+      if (normalized !== 'bulbo' && normalized !== 'admin67') {
+        return { ok: false, error: 'Codice non riconosciuto.' };
+      }
+
+      let outcome: { ok: boolean; code?: 'bulbo' | 'admin67'; error?: string } = {
+        ok: false,
+        error: 'Effettua l’accesso prima di riscattare un codice.',
+      };
+
+      setStore((prev) => {
+        if (!prev.activeAccountId) return prev;
+        const curr = prev.accounts[prev.activeAccountId];
+        if (!curr) return prev;
+
+        const used = curr.redeemedCodes ?? [];
+
+        if (normalized === 'bulbo') {
+          if (used.includes('bulbo')) {
+            outcome = {
+              ok: false,
+              error: 'Hai già utilizzato il codice "bulbo" su questo account.',
+            };
+            return prev;
+          }
+          outcome = { ok: true, code: 'bulbo' };
+          return {
+            ...prev,
+            accounts: {
+              ...prev.accounts,
+              [curr.id]: {
+                ...curr,
+                coins: curr.isAdmin
+                  ? Math.max(curr.coins, ADMIN_COINS_RESERVE)
+                  : curr.coins + 3000,
+                redeemedCodes: [...used, 'bulbo'],
+                lastSeenAt: Date.now(),
+              },
+            },
+          };
+        }
+
+        // admin67
+        if (curr.isAdmin) {
+          outcome = {
+            ok: false,
+            error: 'Il tuo account è già in modalità Admin.',
+          };
+          return prev;
+        }
+
+        const adminKeys = ADMIN_EXCLUSIVE_ITEMS.map((item) =>
+          getShopItemKey(item.category, item.id)
+        );
+        const nextUnlocked = Array.from(new Set([...curr.unlockedKeys, ...adminKeys]));
+        const nextEquipped: PlayerCosmetics = {
+          ...curr.equipped,
+          frameId: 'corona_admin',
+          nameColorId: 'archive_viola',
+          avatarId: 'mario_archive',
+          tableItemId: 'sigillo_archive',
+          cardBackId: 'galassia_admin',
+          tableThemeId: 'archive_cosmo',
+          titleId: 'admin_archive',
+        };
+
+        outcome = { ok: true, code: 'admin67' };
+        return {
+          ...prev,
+          accounts: {
+            ...prev.accounts,
+            [curr.id]: {
+              ...curr,
+              isAdmin: true,
+              coins: Math.max(curr.coins, ADMIN_COINS_RESERVE),
+              unlockedKeys: nextUnlocked,
+              equipped: nextEquipped,
+              redeemedCodes: Array.from(new Set([...used, 'admin67'])),
+              lastSeenAt: Date.now(),
+            },
+          },
+        };
+      });
+
+      return outcome;
+    },
+    []
+  );
+
   return {
     activeAccount,
     isLoggedIn: Boolean(activeAccount),
+    isAdmin: Boolean(activeAccount?.isAdmin),
+    redeemedCodes: activeAccount?.redeemedCodes ?? [],
     coins: activeAccount?.coins ?? 0,
     bio: activeAccount?.bio ?? '',
     gamesPlayed: activeAccount?.gamesPlayed ?? 0,
@@ -1533,6 +1655,7 @@ export function usePlayerProfile() {
     registerAccount,
     loginAccount,
     logoutAccount,
+    redeemSecretCode,
     sendFriendRequest,
     respondFriendRequest,
     removeFriend,

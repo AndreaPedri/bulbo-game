@@ -44,6 +44,33 @@ export const CoinIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-
   </svg>
 );
 
+export const AdminBadgeIcon: React.FC<{ className?: string; showLabel?: boolean }> = ({
+  className = 'w-4 h-4',
+  showLabel = false,
+}) => (
+  <span
+    className="inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-[#581687] via-[#7c1b6c] to-[#b5471c] border border-[#ffd873]/80 px-1.5 py-0.5 shadow-[0_0_12px_rgba(195,94,255,0.45)] shrink-0"
+    title="Account Admin · Archive"
+  >
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M3 17 L5 7 L10 12 L12 5 L14 12 L19 7 L21 17 Z"
+        fill="#ffd866"
+        stroke="#380b4f"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <rect x="4" y="18" width="16" height="2.6" rx="1.2" fill="#e7a6ff" />
+      <circle cx="12" cy="5" r="1.4" fill="#fff7cc" />
+    </svg>
+    {showLabel && (
+      <span className="text-[10px] font-display font-bold tracking-wide text-[#ffe899] leading-none">
+        ADMIN
+      </span>
+    )}
+  </span>
+);
+
 export function getTableThemeBackdropClass(themeId: TableThemeId): string {
   switch (themeId) {
     case 'noce_caldo':
@@ -58,6 +85,8 @@ export function getTableThemeBackdropClass(themeId: TableThemeId): string {
       return 'bg-[radial-gradient(circle_at_50%_26%,#1a4a32_0%,#0f2c1e_68%,#081710_100%)]';
     case 'giardino_dorato':
       return 'bg-[radial-gradient(circle_at_50%_24%,#4a3c16_0%,#1c3624_52%,#0c1710_100%)]';
+    case 'archive_cosmo':
+      return 'bg-[radial-gradient(circle_at_50%_24%,#3f1169_0%,#1c0b33_56%,#090314_100%)]';
     default:
       return 'bg-[radial-gradient(circle_at_50%_30%,#233627_0%,#162119_70%,#101812_100%)]';
   }
@@ -81,6 +110,8 @@ export function getTableThemeSwatches(themeId: TableThemeId): {
       return { bg: '#123826', accent: '#6ef29e', border: '#f0c050' };
     case 'giardino_dorato':
       return { bg: '#2c2911', accent: '#ffe47a', border: '#6ef29e' };
+    case 'archive_cosmo':
+      return { bg: '#260b45', accent: '#d988ff', border: '#ffd257' };
     default:
       return { bg: '#1c2c20', accent: '#7bc468', border: '#4f7a44' };
   }
@@ -144,6 +175,8 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
         return 'border-2 border-[#6ef29e] ring-2 ring-[#ffd257] bg-[#143020] shadow-[0_0_20px_rgba(110,242,158,0.5)]';
       case 'aura_imperiale':
         return 'border-2 border-[#ffe985] ring-2 ring-[#6ef29e] bg-[#1a2c16] shadow-[0_0_24px_rgba(255,230,102,0.65)]';
+      case 'corona_admin':
+        return 'border-2 border-[#e7a6ff] ring-2 ring-[#ffd257] bg-[#240a3d] shadow-[0_0_22px_rgba(215,112,255,0.65)]';
       default:
         return 'border-2 border-[#7d5b2e] bg-[#261b10]';
     }
@@ -176,10 +209,25 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
                   ? '#123020'
                   : avatarId === 'imperatore_gigli'
                   ? '#1b2614'
+                  : avatarId === 'mario_archive'
+                  ? '#1b0830'
                   : '#213624'
               }
             />
-            {avatarId === 'imperatore_gigli' ? (
+            {avatarId === 'mario_archive' ? (
+              <>
+                <circle cx="32" cy="34" r="26" fill="#9c2cff" opacity="0.28" />
+                <path d="M12 29 Q32 8 52 29 L48 33 L16 33 Z" fill="#9e1948" stroke="#ffd86b" strokeWidth="1.6" />
+                <circle cx="32" cy="22" r="5" fill="#1b0830" stroke="#ffd86b" strokeWidth="1.2" />
+                <text x="32" y="25" textAnchor="middle" fill="#ffe680" fontSize="8" fontWeight="900" fontFamily="Fredoka, sans-serif">
+                  A
+                </text>
+                <circle cx="32" cy="38" r="11" fill="#f5c69d" stroke="#2f0b47" strokeWidth="1.5" />
+                <path d="M23 36 L29 38 M41 36 L35 38" stroke="#c84bff" strokeWidth="2.4" strokeLinecap="round" />
+                <path d="M18 56 Q32 45 46 56" fill="#631687" stroke="#ffd86b" strokeWidth="1.4" />
+                <path d="M10 18 L15 24 M54 18 L49 24" stroke="#ffd86b" strokeWidth="1.8" strokeLinecap="round" />
+              </>
+            ) : avatarId === 'imperatore_gigli' ? (
               <>
                 <circle cx="32" cy="34" r="23" fill="#ffd257" opacity="0.22" />
                 <path d="M15 22 L21 10 L32 17 L43 10 L49 22 Z" fill="#ffe67a" stroke="#7d4a08" strokeWidth="1.5" />
@@ -325,6 +373,18 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
           <circle cx="24" cy="45" r="2.5" fill="#6ef29e" stroke="#ffe875" strokeWidth="1" />
         </svg>
       )}
+      {frameId === 'corona_admin' && (
+        <svg
+          viewBox="0 0 48 48"
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1.5 w-[calc(100%+12px)] h-[calc(100%+12px)]"
+        >
+          <path d="M13 5 L18 0 L24 4 L30 0 L35 5 Z" fill="#e7a6ff" stroke="#3b0c59" strokeWidth="1" />
+          <polygon points="3,24 7,20 7,28" fill="#ffd257" />
+          <polygon points="45,24 41,20 41,28" fill="#ffd257" />
+          <circle cx="24" cy="45" r="2.4" fill="#d975ff" stroke="#ffd257" strokeWidth="1" />
+        </svg>
+      )}
     </div>
   );
 };
@@ -395,13 +455,19 @@ export const TitleBadge: React.FC<{ titleId: ProfileTitleId; compact?: boolean }
       ? 'Custode del Pass'
       : titleId === 'sovrano_serra'
       ? 'Sovrano della Serra'
+      : titleId === 'admin_archive'
+      ? 'Admin · Archive'
       : 'Leggenda di Sintonia';
+
+  const isAdminTitle = titleId === 'admin_archive';
 
   return (
     <span
-      className={`inline-block rounded-md bg-[#2c2112] border border-[#b8893f]/55 text-[#f7d88b] font-display font-semibold truncate ${
-        compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]'
-      }`}
+      className={`inline-block rounded-md font-display font-semibold truncate ${
+        isAdminTitle
+          ? 'bg-gradient-to-r from-[#4b126e] to-[#7a195b] border border-[#e7a6ff]/70 text-[#ffe89e]'
+          : 'bg-[#2c2112] border border-[#b8893f]/55 text-[#f7d88b]'
+      } ${compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]'}`}
     >
       {label}
     </span>
@@ -601,6 +667,21 @@ export const TableCompanion: React.FC<TableCompanionProps> = ({
             <circle cx="31" cy="20" r="4.5" fill="#ffe270" stroke="#7d4a08" strokeWidth="1.3" />
             <polygon points="35,19 42,20 35,22" fill="#6ef29e" stroke="#174728" strokeWidth="1" />
             <circle cx="32" cy="19" r="1.2" fill="#1c1309" />
+          </motion.g>
+        </svg>
+      )}
+
+      {itemId === 'sigillo_archive' && (
+        <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true">
+          <circle cx="24" cy="24" r="18" fill="#b44cff" opacity="0.22" />
+          <motion.g
+            animate={{ y: [-2, 2, -2], rotate: [-3, 3, -3] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ originX: '24px', originY: '24px' }}
+          >
+            <polygon points="24,6 35,22 24,42 13,22" fill="#d484ff" stroke="#ffe17a" strokeWidth="1.6" />
+            <polygon points="24,6 30,22 24,42 18,22" fill="#f0c8ff" opacity="0.55" />
+            <circle cx="24" cy="22" r="3.4" fill="#ffd257" />
           </motion.g>
         </svg>
       )}
